@@ -49,3 +49,6 @@ h1{background:linear-gradient(120deg,#fff6dd,#e8c476 45%,#fff);-webkit-backgroun
 .rdc-form button{border:0;border-radius:12px;padding:0 16px;background:#c9a227;color:#171205;font-weight:800;cursor:pointer}
 .rdc-note{padding:0 14px 10px;color:#999;font-size:12px}
 @media(max-width:700px){.rdc-chat-btn{bottom:76px}.rdc-chat{right:12px;bottom:136px;height:min(540px,calc(100dvh - 170px))}}
+.rdc-langs{display:flex;gap:6px;padding:10px 14px 0;flex-wrap:wrap}
+.rdc-langs button{border:1px solid #3a3527;background:#1a1712;color:#cfc9b8;border-radius:999px;padding:6px 12px;cursor:pointer;font-size:13px}
+.rdc-langs button.active{background:#c9a227;color:#171205;font-weight:800;border-color:#c9a227}
