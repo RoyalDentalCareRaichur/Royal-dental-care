@@ -1,0 +1,92 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Brush Rush 3D | Royal Dental Care Raichur</title>
+<meta name="description" content="Play Brush Rush 3D free — dodge germs, collect toothpaste stars, floss through gates. Royal Dental Care Raichur.">
+<style>
+*{box-sizing:border-box;margin:0}body{background:#070707;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;padding:10px}
+h1{font-size:22px;color:#f5c542;letter-spacing:.5px}.sub{color:#ccc;font-size:13px;margin:4px 0 8px}
+#wrap{position:relative;width:min(94vw,430px);margin:0 auto}
+canvas{width:100%;aspect-ratio:420/620;display:block;border-radius:18px;border:2px solid #f5c54255;touch-action:none;background:#0b1020}
+#hud{display:flex;justify-content:space-between;width:min(94vw,430px);margin:8px auto;font-weight:700}
+button{background:#f5c542;color:#111;border:0;border-radius:999px;padding:10px 18px;font-weight:800;font-size:15px;cursor:pointer}
+#ov{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:#000a;border-radius:18px;padding:20px}
+#ov p{color:#eee;line-height:1.5}.row{display:flex;gap:10px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+a.btn{background:#25d366;color:#062b16;text-decoration:none;border-radius:999px;padding:10px 16px;font-weight:800}
+.lang{background:#222;color:#f5c542;border:1px solid #f5c54266;padding:7px 14px;font-size:13px}
+</style></head><body>
+<h1>🪥 Brush Rush 3D</h1><div class="sub" id="tag">Royal Dental Care Raichur • 5.0★</div>
+<div id="hud"><span id="score">⭐ 0</span><span id="hearts">❤️❤️❤️</span><span id="time">⏱ 60</span></div>
+<div id="wrap"><canvas id="c" width="420" height="620"></canvas>
+<div id="ov"><h2 id="ot">Brush Rush 3D</h2><p id="op">Swipe / tap left-right to move the brush.<br>Collect ⭐ toothpaste stars, pass 🧵 floss gates,<br>dodge 🦠 germs &amp; 🍬 sugar!</p>
+<button id="start">▶ Start</button></div></div>
+<div class="row"><button class="lang" id="lang">हिन्दी / English</button>
+<a class="btn" href="https://wa.me/919980686188?text=Hello%20Royal%20Dental%20Care%2C%20I%20want%20an%20appointment">💬 WhatsApp Appointment</a></div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+const dpr=Math.min(devicePixelRatio||1,2);cv.width=420*dpr;cv.height=620*dpr;x.scale(dpr,dpr);
+let hi=false,run=false,lane=1,px=210,score=0,hearts=3,t=60,speed=2.2,items=[],frame=0,last=0,shake=0,flash=0;
+const lanes=[90,210,330],T={en:{tag:'Royal Dental Care Raichur • 5.0★',p:'Swipe / tap left-right to move the brush.<br>Collect ⭐ toothpaste stars, pass 🧵 floss gates,<br>dodge 🦠 germs & 🍬 sugar!',s:'▶ Start',again:'▶ Play Again',win:'🎉 Shiny Smile!',lose:'🦠 Germs Won!',score:'Your score'},hi:{tag:'रॉयल डेंटल केयर रायचूर • 5.0★',p:'ब्रश घुमाने के लिए बाएँ-दाएँ स्वाइप/टैप करो।<br>⭐ टूथपेस्ट स्टार लो, 🧵 फ्लॉस गेट पार करो,<br>🦠 कीटाणु और 🍬 चीनी से बचो!',s:'▶ शुरू करो',again:'▶ फिर खेलो',win:'🎉 चमकती मुस्कान!',lose:'🦠 कीटाणु जीत गए!',score:'तुम्हारा स्कोर'}};
+function L(){return hi?T.hi:T.en}
+document.getElementById('lang').onclick=()=>{hi=!hi;document.getElementById('tag').textContent=L().tag;document.getElementById('op').innerHTML=L().p;document.getElementById('start').textContent=L().s};
+function hud(){scoreEl.textContent='⭐ '+score;heartsEl.textContent='❤️'.repeat(Math.max(hearts,0))||'💔';timeEl.textContent='⏱ '+Math.ceil(t)}
+const scoreEl=document.getElementById('score'),heartsEl=document.getElementById('hearts'),timeEl=document.getElementById('time');
+function spawn(){const r=Math.random(),type=r<.45?'star':r<.62?'floss':r<.85?'germ':'sugar';items.push({lane:Math.floor(Math.random()*3),z:0,type,hit:false})}
+function drawTooth(cx,cy,s){x.save();x.translate(cx,cy);x.scale(s,s);x.fillStyle='#fff8ec';x.strokeStyle='#e8d9b8';x.lineWidth=3;
+x.beginPath();x.moveTo(-34,-38);x.quadraticCurveTo(0,-52,34,-38);x.quadraticCurveTo(42,-8,30,18);x.quadraticCurveTo(24,44,14,44);x.quadraticCurveTo(6,44,3,18);x.quadraticCurveTo(0,8,-3,18);x.quadraticCurveTo(-6,44,-14,44);x.quadraticCurveTo(-24,44,-30,18);x.quadraticCurveTo(-42,-8,-34,-38);x.fill();x.stroke();
+x.fillStyle='#222';x.beginPath();x.arc(-12,-14,4,0,7);x.arc(12,-14,4,0,7);x.fill();
+x.strokeStyle='#c0392b';x.lineWidth=3;x.beginPath();x.arc(0,-6,12,.2,Math.PI-.2);x.stroke();x.restore()}
+function drawBrush(cx,cy){x.save();x.translate(cx,cy);x.rotate(-.25);
+x.fillStyle='#1e90ff';x.fillRect(-7,-6,14,78);x.fillStyle='#f5c542';x.fillRect(-7,58,14,14);
+x.fillStyle='#fff';x.fillRect(-13,-46,26,42);x.fillStyle='#7fd4ff';
+for(let i=0;i<4;i++)for(let j=0;j<5;j++)x.fillRect(-11+i*6,-44+j*8,4,6);
+x.fillStyle='#2ecc71';x.beginPath();x.ellipse(0,-48,15,9,0,0,7);x.fill();x.restore()}
+function emoji(e,cx,cy,s){x.font=s+'px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e,cx,cy)}
+function render(dt){
+ const g=x.createLinearGradient(0,0,0,620);g.addColorStop(0,'#16204a');g.addColorStop(.55,'#3a1030');g.addColorStop(1,'#120a06');x.fillStyle=g;x.fillRect(0,0,420,620);
+ // stars bg
+ x.fillStyle='#ffffff88';for(let i=0;i<40;i++){const sx=(i*97)%420,sy=((i*61)+frame*(1+i%3))%620;x.fillRect(sx,sy,2,2)}
+ // road pseudo-3D
+ const horizon=150;
+ x.fillStyle='#1c1c28';x.beginPath();x.moveTo(150,horizon);x.lineTo(270,horizon);x.lineTo(420,620);x.lineTo(0,620);x.closePath();x.fill();
+ x.strokeStyle='#f5c542';x.lineWidth=3;x.beginPath();x.moveTo(150,horizon);x.lineTo(0,620);x.moveTo(270,horizon);x.lineTo(420,620);x.stroke();
+ // lane dashes moving
+ x.strokeStyle='#ffffff66';x.lineWidth=3;
+ for(const f of[1/3,2/3]){for(let i=0;i<8;i++){const z=((i/8)+(frame*speed*.002))%1,y=horizon+Math.pow(z,1.8)*470,cx=210+(f-.5)*2*(30+z*190);x.beginPath();x.moveTo(cx,y);x.lineTo(cx,y+6+z*26);x.stroke()}}
+ drawTooth(210,86,1.05);
+ // items far->near
+ items.sort((a,b)=>a.z-b.z);
+ for(const it of items){const z=it.z,y=horizon+Math.pow(z,1.8)*400,cx=210+(lanes[it.lane]-210)*(.18+z*.82),s=14+z*52;
+   if(it.type==='floss'){x.strokeStyle='#2ecc71';x.lineWidth=3+z*5;x.beginPath();x.arc(cx,y,s*.75,Math.PI,0);x.stroke();emoji('🧵',cx,y-s*.8,s*.7)}
+   else emoji(it.type==='star'?'⭐':it.type==='germ'?'🦠':'🍬',cx,y,s)}
+ // player
+ px+=(lanes[lane]-px)*.22;
+ const bob=Math.sin(frame*.25)*4;
+ x.save();if(shake>0)x.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+ drawBrush(px,540+bob);x.restore();
+ if(flash>0){x.fillStyle='rgba(46,204,113,'+(flash*.25)+')';x.fillRect(0,0,420,620);flash-=.05}
+ if(shake>0)shake*=.85;
+}
+function step(ts){if(!run)return;const dt=Math.min((ts-last)/1000,.05);last=ts;frame++;t-=dt;speed=2.2+(60-t)*.045;
+ if(frame%Math.max(26-Math.floor((60-t)/4),13)===0)spawn();
+ for(const it of items){it.z+=dt*speed*.16;
+   if(!it.hit&&it.z>.92&&it.z<1.08){it.hit=true;
+     if(it.lane===lane){if(it.type==='star'){score+=10;flash=1;if(navigator.vibrate)navigator.vibrate(15)}
+       else if(it.type==='floss'){score+=25;flash=1;if(navigator.vibrate)navigator.vibrate([20,30,20])}
+       else{hearts--;shake=14;if(navigator.vibrate)navigator.vibrate(120)}}}}
+ items=items.filter(i=>i.z<1.15);hud();render(dt);
+ if(t<=0||hearts<=0)return end();
+ requestAnimationFrame(step)}
+function end(){run=false;const ov=document.getElementById('ov');ov.style.display='flex';
+ document.getElementById('ot').textContent=hearts>0?L().win:L().lose;
+ document.getElementById('op').innerHTML=L().score+': <b>'+score+' ⭐</b><br>'+(hi?'रोज़ 2 बार ब्रश + फ्लॉस = चमकती मुस्कान!':'Brush twice + floss daily = shiny smile!');
+ document.getElementById('start').textContent=L().again}
+document.getElementById('start').onclick=()=>{score=0;hearts=3;t=60;speed=2.2;items=[];lane=1;px=210;frame=0;run=true;last=performance.now();
+ document.getElementById('ov').style.display='none';hud();requestAnimationFrame(step)};
+let tx=null;
+cv.addEventListener('pointerdown',e=>{tx=e.clientX;const r=cv.getBoundingClientRect(),rel=(e.clientX-r.left)/r.width;
+ if(rel<.38&&lane>0)lane--;else if(rel>.62&&lane<2)lane++});
+cv.addEventListener('pointerup',e=>{if(tx===null)return;const d=e.clientX-tx;
+ if(d>30&&lane<2)lane++;else if(d<-30&&lane>0)lane--;tx=null});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'&&lane>0)lane--;if(e.key==='ArrowRight'&&lane<2)lane++});
+hud();render(0);
+</script></body></html>
