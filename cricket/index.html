@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Royal Cricket 9-Ball | Royal Dental Care Raichur</title>
+<meta name="description" content="9 balls per side cricket game — 2 player pass-and-play or vs AI, realistic swing and spin. By Royal Dental Care, Raichur.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#07130c;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
+.wrap{max-width:520px;margin:0 auto;padding:10px}
+h1{font-size:22px;margin:4px 0;text-align:center;color:#f5d67b}
+.sub{text-align:center;color:#cfe8d4;font-size:13px;margin-bottom:8px}
+#score{background:#0d2417;border:2px solid #d4af37;border-radius:14px;padding:8px 12px;display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:15px}
+#score small{display:block;color:#9fd3ab;font-weight:600;font-size:11px}
+#msg{text-align:center;min-height:44px;font-size:17px;font-weight:800;color:#ffe9a8;padding:8px 4px}
+canvas{width:100%;aspect-ratio:420/520;display:block;border-radius:16px;touch-action:none;background:#0a2e18}
+.panel{display:none;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+.panel.on{display:flex}
+button{border:0;border-radius:14px;padding:14px 10px;font-size:16px;font-weight:900;cursor:pointer;flex:1 1 30%;color:#111;background:#f5d67b}
+button:active{transform:scale(.96)}
+button.blue{background:#1e90ff;color:#fff}button.red{background:#e63946;color:#fff}
+button.green{background:#2ec866;color:#062b14}button.dark{background:#1c2b21;color:#f5d67b;border:2px solid #d4af37}
+button.sel{outline:3px solid #fff}
+.shot{font-size:18px;padding:18px 6px}
+.move{flex:0 0 18%}
+.foot{text-align:center;margin:14px 0 24px;font-size:13px;color:#cfe8d4}
+.foot a{color:#f5d67b;font-weight:800}
+#lang{position:fixed;top:10px;right:10px;flex:none;padding:8px 12px;font-size:13px;z-index:5}
+</style></head><body>
+<button id="lang">हिंदी</button>
+<div class="wrap">
+<h1>🏏 Royal Cricket — 9 Ball Match</h1>
+<div class="sub" id="subtitle">9 balls per side · 3 wickets · Real swing &amp; spin</div>
+<div id="score"><div><span id="t0">Team 1</span><small id="s0">0/0 · 0 balls</small></div><div style="text-align:right"><span id="t1">Team 2</span><small id="s1">Yet to bat</small></div></div>
+<div id="msg">Choose mode 👇</div>
+<canvas id="cv" width="840" height="1040"></canvas>
+
+<div class="panel on" id="menu">
+<button class="green" onclick="startMatch('ai',true)">🤖 vs AI<br><small>You bat first</small></button>
+<button class="blue" onclick="startMatch('ai',false)">🤖 vs AI<br><small>You bowl first</small></button>
+<button class="red" onclick="startMatch('2p',true)">👥 2 Players<br><small>Pass &amp; play</small></button>
+</div>
+
+<div class="panel" id="bowlPanel">
+<button class="dark aim sel" data-aim="-0.55" onclick="setAim(this)">◀ Outside off</button>
+<button class="dark aim" data-aim="0" onclick="setAim(this)">🎯 Stumps</button>
+<button class="dark aim" data-aim="0.55" onclick="setAim(this)">Leg side ▶</button>
+<button onclick="bowlPick('outswing')">↗️ Outswing</button>
+<button onclick="bowlPick('inswing')">↖️ Inswing</button>
+<button onclick="bowlPick('yorker')">🎯 Yorker</button>
+<button onclick="bowlPick('bouncer')">⬆️ Bouncer</button>
+<button class="blue" onclick="bowlPick('legspin')">🌀 Leg Spin</button>
+<button class="blue" onclick="bowlPick('offspin')">🌀 Off Spin</button>
+</div>
+
+<div class="panel" id="passPanel">
+<button class="green" onclick="releaseBall()">📱 Pass phone to batsman — Ready ▶</button>
+</div>
+
+<div class="panel" id="batPanel">
+<button class="dark move" onclick="moveBat(-0.4)">◀</button>
+<button class="shot green" onclick="playerShot('defend')">🛡️ Defend</button>
+<button class="shot" onclick="playerShot('drive')">🏏 Drive</button>
+<button class="shot red" onclick="playerShot('loft')">🚀 Loft</button>
+<button class="dark move" onclick="moveBat(0.4)">▶</button>
+</div>
+
+<div class="panel" id="nextPanel">
+<button class="green" id="nextBtn" onclick="nextStep()">Next ▶</button>
+</div>
+
+<div class="foot">🦷 Royal Dental Care, Raichur · 5.0★ (734 reviews)<br>
+<a href="../">Website</a> · <a href="https://wa.me/919980686188?text=Hello%20Royal%20Dental%20Care%2C%20I%20want%20to%20book%20an%20appointment">WhatsApp Appointment</a><br>
+<small>Online multiplayer needs a server — this free version is 2-player pass-and-play on one phone + vs AI.</small></div>
+</div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const W=840,H=1040;
+let lang='en';
+const T={en:{choose:'Choose mode 👇',yourBat:'Your batting! Time the shot 🏏',aiBat:'AI batting — pick your delivery 🎯',pBat:n=>n+' batting — bowler pick delivery secretly 🎯',pass:'Delivery locked! Pass the phone 📱',bowling:'Ball coming… watch the swing/spin 👀',wide:'WIDE! +1 run',bowled:'BOWLED! 💥 Stumps shattered!',caught:'CAUGHT! 🙌',dot:'Dot ball. No run.',runs:r=>r+(r===1?' run':' runs')+'!',four:'FOUR! 🔥 Boundary!',six:'SIX! 🚀 Out of the park!',innEnd:(n,s)=>'Innings over! '+n+' '+s,need:(r,b)=>'Need '+r+' off '+b+' balls',win:n=>'🏆 '+n+' WIN!',tie:'🤝 Match TIED!',again:'Play again ▶',next:'Next ▶',chase:'Chase begins!'},
+hi:{choose:'Mode chuno 👇',yourBat:'Tumhari batting! Timing pe shot maro 🏏',aiBat:'AI batting — apni ball chuno 🎯',pBat:n=>n+' batting — bowler chupke se ball chune 🎯',pass:'Ball lock! Phone batsman ko do 📱',bowling:'Ball aa rahi hai… swing/spin dekho 👀',wide:'WIDE! +1 run',bowled:'BOWLED! 💥 Stumps ud gaye!',caught:'CATCH OUT! 🙌',dot:'Dot ball. Koi run nahi.',runs:r=>r+' run!',four:'CHAUKA! 🔥 Boundary!',six:'CHHAKKA! 🚀 Park ke bahar!',innEnd:(n,s)=>'Innings khatam! '+n+' '+s,need:(r,b)=>b+' ball me '+r+' run chahiye',win:n=>'🏆 '+n+' JEET GAYA!',tie:'🤝 Match TIE!',again:'Phir khelo ▶',next:'Aage ▶',chase:'Chase shuru!'}};
+const t=()=>T[lang];
+document.getElementById('lang').onclick=e=>{lang=lang==='en'?'hi':'en';e.target.textContent=lang==='en'?'हिंदी':'English';msg(t().choose)};
+
+const DELIV={
+ outswing:{label:'Outswinger',speed:138,dur:980,bt:.68,swing:-0.6,spin:0,win:210},
+ inswing:{label:'Inswinger',speed:136,dur:990,bt:.68,swing:0.6,spin:0,win:210},
+ yorker:{label:'Yorker',speed:142,dur:900,bt:.93,swing:0.25,spin:0,win:150},
+ bouncer:{label:'Bouncer',speed:140,dur:950,bt:.48,swing:-0.2,spin:0,win:170,high:true},
+ legspin:{label:'Leg Spin',speed:82,dur:1450,bt:.62,swing:0.15,spin:0.75,win:230},
+ offspin:{label:'Off Spin',speed:84,dur:1420,bt:.62,swing:-0.15,spin:-0.75,win:230},
+ slower:{label:'Slower Ball',speed:108,dur:1250,bt:.7,swing:0.4,spin:0,win:190}};
+let mode='ai',names=['You','AI'],inn=1,batTeam=0,scores=null,target=null,phase='menu';
+let aim=-0.55,delivery=null,ball=null,batX=0,swingAnim=0,lastDelivery=null,sameCount=0,wides=0,resultBall=null,pendingNext=null,audio=null;
+const $=id=>document.getElementById(id);
+function msg(s){$('msg').textContent=s}
+function show(id){['menu','bowlPanel','passPanel','batPanel','nextPanel'].forEach(p=>$(p).classList.toggle('on',p===id))}
+function beep(f,d=.08,type='square',g=.05){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),gn=audio.createGain();o.type=type;o.frequency.value=f;gn.gain.value=g;o.connect(gn);gn.connect(audio.destination);o.start();gn.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.stop(audio.currentTime+d)}catch(e){}}
+function crowd(){beep(520,.25,'sawtooth',.03);setTimeout(()=>beep(660,.3,'sawtooth',.03),120);if(navigator.vibrate)navigator.vibrate([40,40,80])}
+
+function startMatch(m,youBatFirst){
+ mode=m;names=m==='ai'?['You','AI']:['Player 1','Player 2'];
+ batTeam=youBatFirst?0:1;inn=1;target=null;wides=0;lastDelivery=null;sameCount=0;
+ scores=[{r:0,w:0,b:0},{r:0,w:0,b:0}];updateScore();setupBall();
+}
+function bowlerHuman(){return mode==='2p'||batTeam===1}
+function setupBall(){
+ ball=null;resultBall=null;batX=0;swingAnim=0;
+ const s=scores[batTeam];
+ if(s.b>=9||s.w>=3||(target&&s.r>=target))return endInnings();
+ show(null);
+ if(bowlerHuman()){
+   phase='pick';
+   msg(mode==='2p'?t().pBat(names[batTeam]):t().aiBat);
+   show('bowlPanel');
+ }else{
+   phase='aiBowl';msg(t().yourBat);
+   const keys=['outswing','inswing','yorker','bouncer','legspin','offspin','slower'];
+   const type=keys[Math.floor(Math.random()*keys.length)];
+   delivery=makeDelivery(type,[-0.7,-0.35,0,0.35,0.7][Math.floor(Math.random()*5)]);
+   setTimeout(()=>{if(phase==='aiBowl')releaseBall()},1100);
+ }
+}
+function setAim(el){aim=parseFloat(el.dataset.aim);document.querySelectorAll('.aim').forEach(b=>b.classList.toggle('sel',b===el))}
+function makeDelivery(type,aimVal){
+ const d=Object.assign({},DELIV[type]);d.type=type;d.aim=aimVal;
+ d.speed+=Math.round((Math.random()-.5)*10);d.dur*=1+(Math.random()-.5)*.08;
+ d.swing*=0.75+Math.random()*0.6;d.spin*=0.75+Math.random()*0.6;
+ d.finalX=aimVal+d.swing+d.spin;
+ if(type===lastDelivery)sameCount++;else{sameCount=0;lastDelivery=type}
+ return d;
+}
+function bowlPick(type){
+ delivery=makeDelivery(type,aim);
+ if(mode==='2p'){phase='pass';msg(t().pass);show('passPanel')}
+ else releaseBall();
+}
+function releaseBall(){
+ phase='bowling';msg(t().bowling);
+ ball={start:performance.now()+450,t:-0.45,shotDone:false,aiShotAt:null};
+ if(mode==='ai'&&batTeam===1){
+   // AI batsman: timing error, adapts to repeated delivery, chases harder
+   const need=target?Math.max(0,target-scores[1].r):0,ballsLeft=9-scores[1].b;
+   const aggression=target&&need/ballsLeft>1.6?0.55:0.35;
+   ball.aiShot=need===1?'defend':(Math.random()<aggression?'loft':(Math.random()<.75?'drive':'defend'));
+   const sigma=Math.max(45,105-sameCount*18-(delivery.type==='yorker'||delivery.type==='bouncer'?15:0));
+   ball.aiErr=gauss()*sigma;
+   ball.aiShotAt=1+ball.aiErr/delivery.dur;
+ }
+ show(bowlerHuman()&&mode==='ai'?null:'batPanel');
+ if(mode==='2p')show('batPanel');
+}
+function gauss(){return (Math.random()+Math.random()+Math.random()-1.5)/1.5}
+function moveBat(d){batX=Math.max(-0.9,Math.min(0.9,batX+d))}
+function ballPos(tt){
+ const d=delivery,z=Math.max(0,Math.min(1.12,tt));
+ let x=d.aim;
+ x+=d.swing*Math.pow(Math.min(z,1),2.2);               // swing: late curve in air
+ if(z>d.bt)x+=d.spin*Math.pow((z-d.bt)/(1-d.bt),1.4); // spin: sharp turn after bounce
+ const persp=Math.pow(z,1.55);
+ const horizonY=330,creaseY=880;
+ let y=horizonY+(creaseY-horizonY)*persp;
+ let hgt;
+ if(z<d.bt)hgt=Math.sin((z/d.bt)*Math.PI)*(d.high?150:95)*(0.35+0.65*z);
+ else{const u=(z-d.bt)/(1-d.bt);hgt=Math.sin(Math.min(u,1)*Math.PI)*(d.high?210:d.type==='yorker'?18:80)}
+ y-=hgt*(0.4+0.6*z);
+ const halfW=26+250*persp;
+ return{x:W/2+x*halfW,y:y,groundY:horizonY+(creaseY-horizonY)*persp,r:5+17*z,lineX:x};
+}
+function playerShot(shot){
+ if(phase!=='bowling'||!ball||ball.shotDone||ball.t<0.35)return;
+ ball.shotDone=true;swingAnim=1;beep(180,.07,'square',.06);
+ const errMs=(ball.t-1)*delivery.dur;
+ resolveBall(shot,errMs);
+}
+function resolveBall(shot,errMs){
+ phase='result';show(null);
+ const d=delivery,lineDiff=Math.abs(d.finalX-batX);
+ const q=1-Math.abs(errMs)/d.win-lineDiff*0.38;
+ let runs=0,wkt=false,txt='';
+ const r=Math.random();
+ if(shot==='defend'){
+   if(q>0.25){runs=r<.45?1:0;txt=runs?t().runs(1):t().dot}
+   else if(Math.abs(d.finalX)<0.42&&r<.75){wkt=true;txt=t().bowled}
+   else txt=t().dot;
+ }else if(shot==='drive'){
+   if(q>0.72){runs=4;txt=t().four}
+   else if(q>0.45){runs=r<.5?3:2;txt=t().runs(runs)}
+   else if(q>0.15){runs=1;txt=t().runs(1)}
+   else if(q>-0.15){txt=r<.45?t().caught:t().dot;wkt=txt===t().caught}
+   else if(Math.abs(d.finalX)<0.45){wkt=true;txt=t().bowled}
+   else txt=t().dot+' (beaten!)';
+ }else{ // loft
+   if(q>0.78){runs=6;txt=t().six}
+   else if(q>0.55){runs=4;txt=t().four}
+   else if(q>0.3){runs=r<.55?2:1;txt=t().runs(runs)}
+   else if(q>-0.1){wkt=true;txt=t().caught}
+   else if(Math.abs(d.finalX)<0.45){wkt=true;txt=t().bowled}
+   else txt=t().dot+' (swing & miss!)';
+ }
+ finishBall(runs,wkt,txt,shot);
+}
+function noShot(){
+ phase='result';show(null);
+ const d=delivery;
+ if(Math.abs(d.finalX)>1.12&&wides<3){wides++;scores[batTeam].r+=1;finishBall(0,false,t().wide,'leave',true);return}
+ if(Math.abs(d.finalX)<0.4&&!d.high)finishBall(0,true,t().bowled,'leave');
+ else finishBall(0,false,t().dot+' (left alone)','leave');
+}
+function finishBall(runs,wkt,txt,shot,isWide){
+ const s=scores[batTeam];
+ if(!isWide){s.b++;s.r+=runs;if(wkt)s.w++}
+ resultBall={runs,wkt,shot,start:performance.now(),from:ballPos(1)};
+ msg(delivery.label+' · '+delivery.speed+' km/h — '+txt);
+ if(runs>=4||wkt)crowd();else beep(wkt?140:320,.12);
+ updateScore();
+ pendingNext=()=>setupBall();
+ setTimeout(()=>{if(phase==='result'){show('nextPanel');$('nextBtn').textContent=(s.b>=9||s.w>=3||(target&&s.r>=target))?t().next:t().next+' ('+(9-s.b)+' balls left)'}},1500);
+}
+function nextStep(){if(pendingNext){const f=pendingNext;pendingNext=null;f()}}
+function endInnings(){
+ phase='break';show('nextPanel');
+ if(inn===1){
+   target=scores[batTeam].r+1;
+   msg(t().innEnd(names[batTeam],scores[batTeam].r+'/'+scores[batTeam].w)+' · '+t().need(target,9));
+   $('nextBtn').textContent=t().chase+' ▶';
+   pendingNext=()=>{inn=2;batTeam=1-batTeam;wides=0;lastDelivery=null;updateScore();setupBall()};
+ }else{
+   const a=scores[0].r,b=scores[1].r;
+   msg(a===b?t().tie:t().win(names[a>b?0:1])+'  '+scores[0].r+'/'+scores[0].w+' vs '+scores[1].r+'/'+scores[1].w);
+   crowd();$('nextBtn').textContent=t().again;
+   pendingNext=()=>{phase='menu';show('menu');msg(t().choose)};
+ }
+ updateScore();
+}
+function updateScore(){
+ $('t0').textContent=names[0]+(batTeam===0&&scores?' 🏏':'');
+ $('t1').textContent=names[1]+(batTeam===1&&scores?' 🏏':'');
+ if(!scores)return;
+ const f=s=>s.r+'/'+s.w+' · '+s.b+'/9 balls';
+ $('s0').textContent=f(scores[0]);
+ $('s1').textContent=(inn===1&&batTeam===0)?'Yet to bat':f(scores[1])+(target&&inn===2?' · Target '+target:'');
+}
+// ---------- drawing ----------
+function draw(now){
+ ctx.clearRect(0,0,W,H);
+ const sky=ctx.createLinearGradient(0,0,0,380);sky.addColorStop(0,'#06182e');sky.addColorStop(1,'#14532d');
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,400);
+ // crowd
+ for(let i=0;i<260;i++){const x=(i*97)%W,y=60+((i*53)%190);ctx.fillStyle=['#f5d67b','#fff','#7dd3fc','#fca5a5'][i%4];ctx.globalAlpha=.75;ctx.fillRect(x,y,5,5)}
+ ctx.globalAlpha=1;
+ // floodlights
+ [90,W-90].forEach(x=>{ctx.fillStyle='#ddd';ctx.fillRect(x-3,40,6,120);ctx.fillStyle='#fffbe6';for(let r=0;r<3;r++)for(let c=0;c<4;c++){ctx.beginPath();ctx.arc(x-24+c*16,28+r*16,6,0,7);ctx.fill()}});
+ // outfield
+ const g=ctx.createLinearGradient(0,300,0,H);g.addColorStop(0,'#1d7a3a');g.addColorStop(1,'#0d4d22');
+ ctx.fillStyle=g;ctx.fillRect(0,300,W,H-300);
+ ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(W/2,640,400,330,0,0,7);ctx.stroke();
+ // pitch
+ ctx.fillStyle='#d9b878';ctx.beginPath();ctx.moveTo(W/2-34,320);ctx.lineTo(W/2+34,320);ctx.lineTo(W/2+270,940);ctx.lineTo(W/2-270,940);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#fff';ctx.lineWidth=5;
+ ctx.beginPath();ctx.moveTo(W/2-190,880);ctx.lineTo(W/2+190,880);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(W/2-45,345);ctx.lineTo(W/2+45,345);ctx.stroke();
+ drawStumps(W/2,880,1);drawStumps(W/2,345,.32);
+ drawBowler(now);drawBatsman(now);
+ // ball
+ if(ball&&(phase==='bowling'||phase==='result')){
+   if(phase==='bowling'){
+     ball.t=(now-ball.start)/delivery.dur;
+     if(ball.aiShotAt!==null&&!ball.shotDone&&ball.t>=ball.aiShotAt){ball.shotDone=true;swingAnim=1;resolveBall(ball.aiShot,ball.aiErr)}
+     else if(ball.t>1.09&&!ball.shotDone){ball.shotDone=true;noShot()}
+   }
+   if(ball.t>=0&&phase==='bowling'){
+     // trail
+     for(let i=1;i<=6;i++){const p=ballPos(ball.t-i*0.035);ctx.globalAlpha=.14;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,p.r*.8,0,7);ctx.fill()}
+     ctx.globalAlpha=1;
+     const p=ballPos(ball.t);
+     ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(p.x,p.groundY,p.r*1.1,p.r*.35,0,0,7);ctx.fill();
+     ctx.fillStyle='#c8102e';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();
+     ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();
+     ctx.ellipse(p.x,p.y,p.r*.55,p.r,now/90,0,7);ctx.stroke();
+   }
+ }
+ if(resultBall&&phase==='result'){
+   const u=Math.min(1,(now-resultBall.start)/1300),f=resultBall.from;
+   let x=f.x,y=f.y;
+   if(resultBall.runs>=4){x=f.x+(resultBall.runs===6?-320:300)*u;y=f.y-(resultBall.runs===6?560:260)*u+300*u*u}
+   else if(resultBall.wkt){x=f.x+40*u;y=f.y-60*u+180*u*u}
+   else{x=f.x+120*u;y=f.y-40*u+120*u*u}
+   ctx.fillStyle='#c8102e';ctx.beginPath();ctx.arc(x,y,20-8*u,0,7);ctx.fill();
+   if(resultBall.wkt){ctx.fillStyle='#ffe9a8';ctx.font='900 54px system-ui';ctx.textAlign='center';ctx.fillText('💥',W/2,830)}
+ }
+ if(swingAnim>0)swingAnim=Math.max(0,swingAnim-0.045);
+ requestAnimationFrame(draw);
+}
+function drawStumps(x,y,s){
+ ctx.fillStyle='#f5d67b';
+ [-26,0,26].forEach(dx=>ctx.fillRect(x+dx*s-5*s,y-95*s,10*s,95*s));
+ ctx.fillRect(x-32*s,y-103*s,64*s,8*s);
+}
+function drawBowler(now){
+ const x=W/2-70,y=345;let arm=-0.6;
+ if(ball&&phase==='bowling'&&ball.t<0.15)arm=-2.6+Math.max(0,ball.t+0.45)*5;
+ ctx.strokeStyle='#123a6d';ctx.lineWidth=13;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(x,y-58);ctx.lineTo(x,y-8);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(x,y-8);ctx.lineTo(x-18,y+34);ctx.moveTo(x,y-8);ctx.lineTo(x+20,y+30);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(x,y-52);ctx.lineTo(x+Math.cos(arm)*44,y-52+Math.sin(arm)*44);ctx.stroke();
+ ctx.fillStyle='#f2c79b';ctx.beginPath();ctx.arc(x,y-74,16,0,7);ctx.fill();
+ ctx.fillStyle='#123a6d';ctx.beginPath();ctx.arc(x,y-80,17,Math.PI,0);ctx.fill();
+}
+function drawBatsman(now){
+ const x=W/2+batX*250+50,y=880;
+ const sw=swingAnim>0?Math.sin((1-swingAnim)*Math.PI):0;
+ ctx.strokeStyle='#0b3d91';ctx.lineWidth=26;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(x,y-150);ctx.lineTo(x-8,y-40);ctx.stroke(); // torso
+ ctx.strokeStyle='#fff';ctx.lineWidth=24;
+ ctx.beginPath();ctx.moveTo(x-8,y-40);ctx.lineTo(x-34,y+52);ctx.moveTo(x-8,y-40);ctx.lineTo(x+30,y+52);ctx.stroke(); // pads
+ ctx.fillStyle='#f2c79b';ctx.beginPath();ctx.arc(x+4,y-182,27,0,7);ctx.fill();
+ ctx.fillStyle='#0b3d91';ctx.beginPath();ctx.arc(x+4,y-190,29,Math.PI*.95,Math.PI*2.05);ctx.fill(); // helmet
+ ctx.fillRect(x-28,y-196,66,10);
+ // bat: rests down, swings through on shot
+ const ang=1.25-sw*2.5,bx=x-38,by=y-95;
+ ctx.strokeStyle='#0b3d91';ctx.lineWidth=17;
+ ctx.beginPath();ctx.moveTo(x,y-138);ctx.lineTo(bx,by);ctx.stroke();
+ ctx.save();ctx.translate(bx,by);ctx.rotate(ang);
+ ctx.fillStyle='#e8c98a';ctx.fillRect(-13,0,26,128);
+ ctx.fillStyle='#8a5a2b';ctx.fillRect(-5,-42,10,46);
+ ctx.restore();
+}
+requestAnimationFrame(draw);
+</script></body></html>
