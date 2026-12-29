@@ -82,13 +82,13 @@ const t=()=>T[lang];
 document.getElementById('lang').onclick=e=>{lang=lang==='en'?'hi':'en';e.target.textContent=lang==='en'?'हिंदी':'English';msg(t().choose)};
 
 const DELIV={
- outswing:{label:'Outswinger',speed:138,dur:980,bt:.68,swing:-0.6,spin:0,win:210},
- inswing:{label:'Inswinger',speed:136,dur:990,bt:.68,swing:0.6,spin:0,win:210},
- yorker:{label:'Yorker',speed:142,dur:900,bt:.93,swing:0.25,spin:0,win:150},
- bouncer:{label:'Bouncer',speed:140,dur:950,bt:.48,swing:-0.2,spin:0,win:170,high:true},
- legspin:{label:'Leg Spin',speed:82,dur:1450,bt:.62,swing:0.15,spin:0.75,win:230},
- offspin:{label:'Off Spin',speed:84,dur:1420,bt:.62,swing:-0.15,spin:-0.75,win:230},
- slower:{label:'Slower Ball',speed:108,dur:1250,bt:.7,swing:0.4,spin:0,win:190}};
+ outswing:{label:'Outswinger',speed:138,dur:980,bt:.68,swing:-0.6,spin:0,win:210,length:6.2,seam:-18,revs:14,bounce:.62},
+ inswing:{label:'Inswinger',speed:136,dur:990,bt:.68,swing:0.6,spin:0,win:210,length:6.0,seam:18,revs:14,bounce:.62},
+ yorker:{label:'Yorker',speed:142,dur:900,bt:.93,swing:0.25,spin:0,win:150,length:1.2,seam:8,revs:15,bounce:.35},
+ bouncer:{label:'Bouncer',speed:140,dur:950,bt:.48,swing:-0.2,spin:0,win:170,high:true,length:11.5,seam:-6,revs:13,bounce:.78},
+ legspin:{label:'Leg Spin',speed:82,dur:1450,bt:.62,swing:0.15,spin:0.75,win:230,length:5.4,seam:65,revs:38,bounce:.58,drift:.18},
+ offspin:{label:'Off Spin',speed:84,dur:1420,bt:.62,swing:-0.15,spin:-0.75,win:230,length:5.2,seam:-65,revs:36,bounce:.58,drift:-.18},
+ slower:{label:'Slower Ball',speed:108,dur:1250,bt:.7,swing:0.4,spin:0,win:190,length:6.8,seam:28,revs:9,bounce:.5}};
 let mode='ai',names=['You','AI'],inn=1,batTeam=0,scores=null,target=null,phase='menu';
 let aim=-0.55,delivery=null,ball=null,batX=0,swingAnim=0,lastDelivery=null,sameCount=0,wides=0,resultBall=null,pendingNext=null,audio=null;
 const $=id=>document.getElementById(id);
@@ -154,17 +154,22 @@ function moveBat(d){batX=Math.max(-0.9,Math.min(0.9,batX+d))}
 function ballPos(tt){
  const d=delivery,z=Math.max(0,Math.min(1.12,tt));
  let x=d.aim;
- x+=d.swing*Math.pow(Math.min(z,1),2.2);               // swing: late curve in air
- if(z>d.bt)x+=d.spin*Math.pow((z-d.bt)/(1-d.bt),1.4); // spin: sharp turn after bounce
- const persp=Math.pow(z,1.55);
- const horizonY=330,creaseY=880;
- let y=horizonY+(creaseY-horizonY)*persp;
+ const air=Math.min(z,d.bt)/d.bt;
+ x+=(d.drift||0)*air*air; // spin drift in air
+ x+=d.swing*Math.pow(Math.min(z,1),3.1); // Magnus: swing accelerates late
+ if(z>d.bt){const u=(z-d.bt)/(1-d.bt);
+   x+=d.spin*(1-Math.exp(-3.2*u)); // grip: sharp turn just after pitching, then straightens
+   x+=(d.swing*0.22)*u; // seam deviation off pitch
+ }
+ const persp=Math.pow(z,1.55),horizonY=330,creaseY=880;
+ const groundY=horizonY+(creaseY-horizonY)*persp;
  let hgt;
- if(z<d.bt)hgt=Math.sin((z/d.bt)*Math.PI)*(d.high?150:95)*(0.35+0.65*z);
- else{const u=(z-d.bt)/(1-d.bt);hgt=Math.sin(Math.min(u,1)*Math.PI)*(d.high?210:d.type==='yorker'?18:80)}
- y-=hgt*(0.4+0.6*z);
+ if(z<d.bt){const u=z/d.bt;hgt=(1-u)*150+Math.sin(u*Math.PI)*(d.high?40:22)-u*u*150+150*(1-u)*(1-u);}
+ else{const u=Math.min(1,(z-d.bt)/(1-d.bt));const peak=(d.high?300:d.type==='yorker'?26:118)*(d.bounce||.6)/.62;
+   hgt=peak*4*u*(1-u)*0.62+ (d.high?150*u:52*u);} // restitution bounce, rises to bat height
+ hgt=Math.max(0,hgt);
  const halfW=26+250*persp;
- return{x:W/2+x*halfW,y:y,groundY:horizonY+(creaseY-horizonY)*persp,r:5+17*z,lineX:x};
+ return{x:W/2+x*halfW,y:groundY-hgt*(0.35+0.65*z),groundY,r:5+17*z,lineX:x,bounced:z>d.bt};
 }
 function playerShot(shot){
  if(phase!=='bowling'||!ball||ball.shotDone||ball.t<0.35)return;
@@ -256,6 +261,9 @@ function draw(now){
  ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(W/2,640,400,330,0,0,7);ctx.stroke();
  // pitch
  ctx.fillStyle='#d9b878';ctx.beginPath();ctx.moveTo(W/2-34,320);ctx.lineTo(W/2+34,320);ctx.lineTo(W/2+270,940);ctx.lineTo(W/2-270,940);ctx.closePath();ctx.fill();
+ for(let i=0;i<9;i++){ctx.fillStyle=i%2?'rgba(255,255,255,.05)':'rgba(0,0,0,.05)';ctx.fillRect(0,300+i*82,W,41)}
+ ctx.fillStyle='rgba(120,85,40,.35)';for(let i=0;i<70;i++){ctx.fillRect(W/2-220+((i*67)%440),360+((i*89)%540),3,2)}
+ ctx.strokeStyle='rgba(90,60,25,.5)';ctx.lineWidth=2;for(let i=0;i<7;i++){ctx.beginPath();ctx.moveTo(W/2-150+i*45,700+i*22);ctx.lineTo(W/2-110+i*45,760+i*18);ctx.stroke()}
  ctx.strokeStyle='#fff';ctx.lineWidth=5;
  ctx.beginPath();ctx.moveTo(W/2-190,880);ctx.lineTo(W/2+190,880);ctx.stroke();
  ctx.beginPath();ctx.moveTo(W/2-45,345);ctx.lineTo(W/2+45,345);ctx.stroke();
@@ -276,7 +284,7 @@ function draw(now){
      ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(p.x,p.groundY,p.r*1.1,p.r*.35,0,0,7);ctx.fill();
      ctx.fillStyle='#c8102e';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();
      ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();
-     ctx.ellipse(p.x,p.y,p.r*.55,p.r,now/90,0,7);ctx.stroke();
+     ctx.ellipse(p.x,p.y,p.r*.55,p.r,ball.t*(delivery.revs||14)*6.28+(delivery.seam||0)*.02,0,7);ctx.stroke();ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(18,18,190,42);ctx.fillStyle='#7CFC00';ctx.font='900 26px monospace';ctx.textAlign='left';ctx.fillText(delivery.speed+' km/h',30,48);
    }
  }
  if(resultBall&&phase==='result'){
@@ -306,7 +314,7 @@ function drawBowler(now){
  ctx.fillStyle='#f2c79b';ctx.beginPath();ctx.arc(x,y-74,16,0,7);ctx.fill();
  ctx.fillStyle='#123a6d';ctx.beginPath();ctx.arc(x,y-80,17,Math.PI,0);ctx.fill();
 }
-function drawBatsman(now){
+function drawBatsman(now){ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(W/2+batX*250+30,940,95,18,0,0,7);ctx.fill();
  const x=W/2+batX*250+50,y=880;
  const sw=swingAnim>0?Math.sin((1-swingAnim)*Math.PI):0;
  ctx.strokeStyle='#0b3d91';ctx.lineWidth=26;ctx.lineCap='round';
