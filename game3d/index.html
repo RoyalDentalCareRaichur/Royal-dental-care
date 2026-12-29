@@ -73,37 +73,79 @@ function init(){
 }
 function makeTooth(){
  var g=new THREE.Group();
- var mat=new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.18,metalness:0,clearcoat:.7});
- var crown=new THREE.Mesh(new THREE.SphereGeometry(1.25,40,32),mat);
- crown.scale.set(1.05,1.0,.9);crown.position.y=.55;g.add(crown);
- // cusps
- [[-.55,1.55],[.55,1.55],[-.55,1.45],[.55,1.45]].forEach(function(p,i){
-   var c=new THREE.Mesh(new THREE.SphereGeometry(.42,24,18),mat);
-   c.position.set(p[0],p[1],i<2?.35:-.35);g.add(c);});
- // roots
- [-.52,.52].forEach(function(x){
-   var r=new THREE.Mesh(new THREE.ConeGeometry(.46,1.7,24),mat);
-   r.rotation.x=Math.PI;r.position.set(x,-.85,0);r.rotation.z=x>0?-.12:.12;g.add(r);});
- // eyes
- [-.38,.38].forEach(function(x){
-   var e=new THREE.Mesh(new THREE.SphereGeometry(.13,18,14),new THREE.MeshStandardMaterial({color:0x111111}));
-   e.position.set(x,.75,1.08);g.add(e);
-   var w=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),new THREE.MeshBasicMaterial({color:0xffffff}));
-   w.position.set(x+.04,.8,1.19);g.add(w);});
- // smile
- var smile=new THREE.Mesh(new THREE.TorusGeometry(.34,.045,10,32,Math.PI),new THREE.MeshStandardMaterial({color:0x111111}));
- smile.position.set(0,.42,1.1);smile.rotation.z=Math.PI;g.add(smile);
- // cheeks
- [-.72,.72].forEach(function(x){
-   var ch=new THREE.Mesh(new THREE.SphereGeometry(.16,16,12),new THREE.MeshStandardMaterial({color:0xffb6c1,roughness:.6}));
-   ch.scale.z=.35;ch.position.set(x,.42,1.02);g.add(ch);});
- // gold crown on top
- var gold=new THREE.MeshStandardMaterial({color:0xd4af37,metalness:.9,roughness:.2,emissive:0x553f08});
- var band=new THREE.Mesh(new THREE.CylinderGeometry(.62,.68,.34,24,1,true),gold);
- band.position.y=2.02;band.rotation.z=.12;g.add(band);
- for(var i=0;i<6;i++){var a=i/6*Math.PI*2;
-   var spike=new THREE.Mesh(new THREE.ConeGeometry(.13,.42,10),gold);
-   spike.position.set(Math.cos(a)*.62,2.36,Math.sin(a)*.62);g.add(spike);}
+ var mat=new THREE.MeshPhysicalMaterial({color:0xfffaf0,roughness:.22,metalness:0,clearcoat:.65,clearcoatRoughness:.25});
+ var matRoot=new THREE.MeshPhysicalMaterial({color:0xf3e6cf,roughness:.38,metalness:0,clearcoat:.25});
+ // --- Crown: mandibular molar, wider mesiodistally, flattened occlusal table, cervical taper (CEJ neck)
+ var cg=new THREE.SphereGeometry(1.18,48,36);
+ var pos=cg.attributes.position;
+ for(var i=0;i<pos.count;i++){
+   var x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+   var yn=y/1.18; // -1..1
+   // flatten occlusal (top) surface
+   if(yn>0.45) y=1.18*(0.45+(yn-0.45)*0.42);
+   // taper toward neck at bottom, keep buccal bulge in middle third
+   var taper=yn<-0.15?1-(-yn-0.15)*0.34:1+Math.max(0,0.06*(1-Math.abs(yn-0.05)*2.2));
+   x*=1.08*taper; z*=0.92*taper;
+   pos.setXYZ(i,x,y,z);
+ }
+ cg.computeVertexNormals();
+ var crown=new THREE.Mesh(cg,mat); crown.position.y=.62; g.add(crown);
+ // --- 4 cusps: mesiobuccal, distobuccal, mesiolingual, distolingual (buccal slightly larger)
+ var cusps=[[-.58,.42,.46],[.58,.42,.44],[-.58,-.42,.42],[.58,-.42,.40]];
+ cusps.forEach(function(c){
+   var cusp=new THREE.Mesh(new THREE.SphereGeometry(c[2],28,20),mat);
+   cusp.scale.set(1,0.82,1);
+   cusp.position.set(c[0],1.42,c[1]); g.add(cusp);
+   // cusp tip ridge
+   var tip=new THREE.Mesh(new THREE.ConeGeometry(c[2]*.55,.34,20),mat);
+   tip.position.set(c[0],1.66,c[1]); tip.scale.z=.85; g.add(tip);
+ });
+ // central groove / fossa (subtle dark line across occlusal table)
+ var grooveMat=new THREE.MeshStandardMaterial({color:0xd9c9a8,roughness:.6});
+ var groove=new THREE.Mesh(new THREE.BoxGeometry(1.25,.05,.09),grooveMat);
+ groove.position.set(0,1.52,0); g.add(groove);
+ var groove2=new THREE.Mesh(new THREE.BoxGeometry(.09,.05,.95),grooveMat);
+ groove2.position.set(0,1.52,0); g.add(groove2);
+ // --- Root trunk + furcation
+ var trunk=new THREE.Mesh(new THREE.CylinderGeometry(.82,.68,.55,32),matRoot);
+ trunk.scale.set(1.12,1,.88); trunk.position.y=-.38; g.add(trunk);
+ // --- Two roots (mesial & distal), tapered, slightly curved, flattened buccolingually, rounded apices
+ [-1,1].forEach(function(side){
+   var pts=[];
+   for(var k=0;k<=8;k++){
+     var t=k/8;
+     pts.push(new THREE.Vector3(side*(0.52+0.16*Math.sin(t*1.25)), -0.55-t*1.45, 0));
+   }
+   var curve=new THREE.CatmullRomCurve3(pts);
+   // tapered tube via LatheGeometry-like custom: use TubeGeometry then taper vertices toward apex
+   var rg=new THREE.TubeGeometry(curve,24,.40,20,false);
+   var rp=rg.attributes.position;
+   for(var j=0;j<rp.count;j++){
+     var vy=rp.getY(j);
+     var t2=Math.min(1,Math.max(0,(-0.55-vy)/1.45));
+     var scale=1-t2*0.72;
+     var cx=side*(0.52+0.16*Math.sin(t2*1.25));
+     rp.setX(j,cx+(rp.getX(j)-cx)*scale);
+     rp.setZ(j,rp.getZ(j)*scale*0.82);
+   }
+   rg.computeVertexNormals();
+   g.add(new THREE.Mesh(rg,matRoot));
+   // rounded apex
+   var apex=new THREE.Mesh(new THREE.SphereGeometry(.12,16,12),matRoot);
+   apex.position.set(side*(0.52+0.16*Math.sin(1.25)),-2.0,0); apex.scale.y=1.35; g.add(apex);
+ });
+ // --- Cute face, kept small on buccal surface
+ [-.36,.36].forEach(function(x){
+   var e=new THREE.Mesh(new THREE.SphereGeometry(.12,18,14),new THREE.MeshStandardMaterial({color:0x111111}));
+   e.position.set(x,.72,1.02); g.add(e);
+   var w=new THREE.Mesh(new THREE.SphereGeometry(.042,10,8),new THREE.MeshBasicMaterial({color:0xffffff}));
+   w.position.set(x+.04,.77,1.12); g.add(w);});
+ var smile=new THREE.Mesh(new THREE.TorusGeometry(.30,.04,10,32,Math.PI),new THREE.MeshStandardMaterial({color:0x111111}));
+ smile.position.set(0,.40,1.04); smile.rotation.z=Math.PI; g.add(smile);
+ [-.68,.68].forEach(function(x){
+   var ch=new THREE.Mesh(new THREE.SphereGeometry(.15,16,12),new THREE.MeshStandardMaterial({color:0xffb6c1,roughness:.6}));
+   ch.scale.z=.35; ch.position.set(x,.40,.96); g.add(ch);});
+ g.scale.setScalar(.92);
  return g;
 }
 function makeGerm(golden){
