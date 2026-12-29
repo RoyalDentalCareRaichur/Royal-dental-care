@@ -18,3 +18,14 @@ footer{border-top:1px solid #2a2517;padding:28px 20px 90px;text-align:center;col
 .mobilebar{display:none}
 @media(max-width:700px){nav{display:none}.mobilebar{display:grid;grid-template-columns:1fr 1fr 1fr;position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0b0b0d;border-top:1px solid #c9a227}.mobilebar a{padding:16px;text-align:center;color:#fff;text-decoration:none;font-weight:800}.mobilebar a.gold{background:#c9a227;color:#171205}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+html{scroll-behavior:smooth}body{background:#070605;font-family:Georgia,serif}
+header{background:rgba(10,8,5,.72);backdrop-filter:blur(18px)}
+.hero{position:relative;text-align:center;background:radial-gradient(900px 500px at 50% -10%,rgba(212,165,55,.35),transparent 60%)}
+h1{background:linear-gradient(120deg,#fff6dd,#e8c476 45%,#fff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.orb{position:absolute;width:340px;height:340px;left:50%;bottom:10%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,rgba(246,217,138,.28),transparent 65%);animation:float 7s ease-in-out infinite;pointer-events:none}
+@keyframes float{50%{transform:translate(-50%,-24px) scale(1.06)}}
+.glass{background:rgba(255,255,255,.06);border:1px solid rgba(232,196,118,.28);backdrop-filter:blur(16px);border-radius:24px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border-radius:26px;transition:.35s;opacity:0;transform:translateY(24px)}
+.card.in{opacity:1;transform:none}.card:hover{transform:translateY(-6px);box-shadow:0 24px 50px rgba(0,0,0,.5)}
+.carousel{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:24px 4px}.carousel .card{min-width:min(86vw,380px);scroll-snap-align:center}
+.btn{transition:.3s}.btn:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(212,165,55,.35)}
