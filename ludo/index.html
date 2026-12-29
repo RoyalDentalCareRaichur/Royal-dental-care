@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Ludo | Royal Dental Care</title><style>body{margin:0;font-family:system-ui;background:#111;color:#fff;text-align:center}h1{color:#f5d67b}.board{width:min(94vw,520px);aspect-ratio:1;margin:auto;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);background:#fff;border:4px solid #d4af37}.c{border:1px solid #ccc;position:relative}.red{background:#e33}.green{background:#2a2}.yellow{background:#ec0}.blue{background:#36c}.home{background:#111}.tok{position:absolute;inset:15%;border-radius:50%;border:2px solid #111;cursor:pointer;z-index:2}button{background:#d4af37;border:0;padding:14px 24px;border-radius:30px;font-weight:800;font-size:18px;margin:10px}</style></head><body><h1>🎲 Ludo</h1><p id=msg>Red turn — roll 6 to come out. Tap token to move.</p><div class=board id=b></div><div style=font-size:42px id=dice>🎲</div><button onclick=roll()>Roll Dice</button><button onclick=start()>Restart</button><p>2-4 players pass & play on same phone</p><p><a style=color:#f5d67b href="https://wa.me/919980686188">WhatsApp Appointment</a></p><script>
+// Simplified Ludo: each player 4 tokens, track length 52, home stretch to 57 finish. Board visual 15x15 path.
+const path=[[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]];
+const starts=[0,13,26,39],cols=['red','green','yellow','blue'],colCss=['#e33','#2a2','#ec0','#36c'];
+let tokens,turn,diceVal,canMove;
+function start(){tokens=[[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]];turn=0;diceVal=0;canMove=false;draw();msg()}
+function msg(t){document.getElementById('msg').textContent=t||(cols[turn]+' turn')}
+function cellClass(r,c){if(r<6&&c<6)return'red';if(r<6&&c>8)return'green';if(r>8&&c>8)return'yellow';if(r>8&&c<6)return'blue';if(r>=6&&r<=8&&c>=6&&c<=8)return'home';return''}
+function draw(){let b=document.getElementById('b');b.innerHTML='';let cells={};for(let r=0;r<15;r++)for(let c=0;c<15;c++){let d=document.createElement('div');d.className='c '+cellClass(r,c);b.appendChild(d);cells[r+','+c]=d}
+tokens.forEach((pl,pi)=>pl.forEach((p,ti)=>{let r,c;if(p==-1){let bases=[[2,2],[2,11],[11,11],[11,2]];r=bases[pi][0]+(ti>1?2:0);c=bases[pi][1]+(ti%2?2:0)}else if(p>=57){r=7;c=7}else if(p>=52){ // home stretch approx
+let hs=[[[7,1],[7,2],[7,3],[7,4],[7,5]],[[1,7],[2,7],[3,7],[4,7],[5,7]],[[7,13],[7,12],[7,11],[7,10],[7,9]],[[13,7],[12,7],[11,7],[10,7],[9,7]]][pi];[r,c]=hs[Math.min(p-52,4)]}else{[r,c]=path[(starts[pi]+p)%52]}
+let t=document.createElement('div');t.className='tok';t.style.background=colCss[pi];t.onclick=()=>move(pi,ti);cells[r+','+c].appendChild(t)}))}
+function roll(){if(canMove)return;diceVal=1+Math.floor(Math.random()*6);document.getElementById('dice').textContent=['⚀','⚁','⚂','⚃','⚄','⚅'][diceVal-1];let movable=tokens[turn].some(p=>(p==-1&&diceVal==6)||(p>=0&&p+diceVal<=57));if(!movable){msg(cols[turn]+' no move');setTimeout(next,800)}else{canMove=true;msg(cols[turn]+' tap token to move '+diceVal)}}
+function move(pi,ti){if(!canMove||pi!=turn)return;let p=tokens[pi][ti];if(p==-1){if(diceVal!=6)return;tokens[pi][ti]=0}else{if(p+diceVal>57)return;tokens[pi][ti]+=diceVal}
+// capture
+let np=tokens[pi][ti];if(np>=0&&np<52){let abs=(starts[pi]+np)%52;tokens.forEach((pl,qi)=>{if(qi!=pi)pl.forEach((q,qt)=>{if(q>=0&&q<52&&(starts[qi]+q)%52==abs)tokens[qi][qt]=-1})})}
+canMove=false;draw();if(tokens[pi].every(x=>x>=57)){msg('🏆 '+cols[pi]+' wins!');return}if(diceVal==6)msg(cols[turn]+' roll again');else next()}
+function next(){turn=(turn+1)%4;msg()}
+start();
+</script></body></html>
