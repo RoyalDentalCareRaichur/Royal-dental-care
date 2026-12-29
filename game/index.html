@@ -1,83 +1,213 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Tooth Defender v2 | Royal Dental Care Raichur</title>
-<meta name="description" content="Play Tooth Defender — zap germs, save the tooth! Royal Dental Care Raichur.">
-<script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
-<style>body{margin:0;background:#0a0a0a;color:#f5e6c8;font-family:system-ui,sans-serif;text-align:center}h1{font-size:20px;margin:8px;color:#d4af37}#game{max-width:480px;margin:auto}canvas{border:2px solid #d4af37;border-radius:16px}a.btn{display:inline-block;margin:10px;padding:12px 20px;background:#25d366;color:#fff;border-radius:30px;text-decoration:none;font-weight:700}button{padding:8px 16px;border-radius:20px;border:1px solid #d4af37;background:#111;color:#d4af37;font-weight:700}</style></head>
-<body><h1>🦷 Tooth Defender v2</h1><div id="sub">Germs ko tap karke zap karo, daant bachao!</div>
-<button onclick="setLang('en')">English</button> <button onclick="setLang('hi')">हिंदी</button>
-<div id="game"></div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tooth Defender | Royal Dental Care Raichur</title>
+<meta name="description" content="Play Tooth Defender — tap the germs, save the tooth! Royal Dental Care Raichur.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0a0a0a;color:#f5e6c8;font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:8px 8px 20px}
+h1{font-size:20px;margin:6px 0 2px;color:#d4af37}
+#sub{font-size:14px;margin:2px 0 8px}
+.lang button{padding:7px 14px;margin:0 3px 8px;border-radius:20px;border:1px solid #d4af37;background:#111;color:#d4af37;font-weight:700;font-size:14px}
+.lang button.on{background:#d4af37;color:#111}
+#wrap{position:relative;width:min(94vw,420px);margin:0 auto}
+canvas{display:block;width:100%;height:auto;aspect-ratio:420/560;border:2px solid #d4af37;border-radius:16px;background:#141414;touch-action:none;user-select:none;-webkit-user-select:none}
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(10,10,10,.72);border-radius:16px;padding:20px}
+#overlay p{margin:0;font-size:17px;line-height:1.45}
+#startBtn{font-size:20px;font-weight:800;padding:16px 34px;border:0;border-radius:32px;background:#d4af37;color:#111;cursor:pointer;box-shadow:0 6px 24px rgba(212,175,55,.45)}
+#startBtn:active{transform:scale(.97)}
+a.btn{display:inline-block;margin:12px 0 4px;padding:12px 20px;background:#25d366;color:#fff;border-radius:30px;text-decoration:none;font-weight:700}
+.foot{font-size:13px;opacity:.85;margin:6px 0}
+</style>
+</head>
+<body>
+<h1>🦷 Tooth Defender</h1>
+<div id="sub">Germs ko tap karke zap karo, daant bachao!</div>
+<div class="lang">
+<button id="b-hi" class="on" type="button">हिंदी</button><button id="b-en" type="button">English</button><button id="b-kn" type="button">ಕನ್ನಡ</button><button id="b-te" type="button">తెలుగు</button>
+</div>
+<div id="wrap">
+<canvas id="cv" width="420" height="560" aria-label="Tooth Defender game"></canvas>
+<div id="overlay">
+<p id="ovText">👾 Germs daant ki taraf aa rahe hain!<br>Unhe tap karke zap karo. 60 second!</p>
+<button id="startBtn" type="button">▶ Khel Shuru Karo</button>
+</div>
+</div>
 <a class="btn" href="https://wa.me/919980686188?text=Hello%20Royal%20Dental%20Care%2C%20mujhe%20appointment%20chahiye">📲 WhatsApp Appointment</a>
-<p>Royal Dental Care, Petla Burz, Raichur • 9980686188</p>
+<p class="foot">Royal Dental Care, Petla Burz, Raichur • 9980686188</p>
 <script>
-let LANG='hi';
-const T={en:{sub:'Tap germs to zap them, save the tooth!',score:'Score',time:'Time',health:'Tooth',over:'Game Over!',again:'Tap to play again',win:'You saved the tooth! 🏆'},hi:{sub:'Germs ko tap karke zap karo, daant bachao!',score:'Score',time:'Samay',health:'Daant',over:'Game Khatam!',again:'Phir khelo — tap karo',win:'Daant bach gaya! 🏆'}};
-function setLang(l){LANG=l;document.getElementById('sub').textContent=T[l].sub; if(window.sceneRef) sceneRef.refreshText();}
-class Game extends Phaser.Scene{
- constructor(){super('g')}
- create(){
-  window.sceneRef=this;
-  this.score=0;this.health=100;this.timeLeft=60;this.over=false;
-  this.cameras.main.setBackgroundColor('#141414');
-  // tooth
-  const g=this.add.graphics();
-  g.fillStyle(0xffffff,1); g.fillRoundedRect(150,430,120,110,40);
-  g.fillStyle(0xf5e6c8,1); g.fillTriangle(165,540,195,540,180,600); g.fillTriangle(225,540,255,540,240,600);
-  g.fillStyle(0x222222,1); g.fillCircle(190,480,7); g.fillCircle(230,480,7);
-  g.lineStyle(4,0x222222); g.beginPath(); g.arc(210,495,22,0.2,Math.PI-0.2); g.strokePath();
-  this.tooth=g;
-  this.scoreTxt=this.add.text(16,12,'',{fontSize:'22px',color:'#d4af37',fontStyle:'bold'});
-  this.timeTxt=this.add.text(300,12,'',{fontSize:'22px',color:'#fff',fontStyle:'bold'});
-  this.healthTxt=this.add.text(16,44,'',{fontSize:'18px',color:'#7CFC00'});
-  this.msg=this.add.text(210,300,'',{fontSize:'30px',color:'#d4af37',fontStyle:'bold',align:'center'}).setOrigin(.5);
-  this.refreshText();
-  this.germs=this.physics.add.group();
-  this.spawnEvent=this.time.addEvent({delay:800,loop:true,callback:()=>this.spawn()});
-  this.timer=this.time.addEvent({delay:1000,loop:true,callback:()=>{
-    if(this.over)return; this.timeLeft--; this.refreshText();
-    if(this.timeLeft<=0) this.endGame(this.health>0);
-  }});
-  this.input.on('pointerdown',()=>{ if(this.over) this.scene.restart(); });
+(function(){
+"use strict";
+var W=420,H=560,TOOTH_Y=452;
+var T={
+ hi:{sub:"Germs ko tap karke zap karo, daant bachao!",ov:"👾 Germs daant ki taraf aa rahe hain!<br>Unhe tap karke zap karo. 60 second!",start:"▶ Khel Shuru Karo",again:"▶ Phir Khelo",score:"Score",win:"🏆 Daant bach gaya!",over:"Game Khatam!"},
+ en:{sub:"Tap the germs to zap them, save the tooth!",ov:"👾 Germs are coming for the tooth!<br>Tap them to zap them. 60 seconds!",start:"▶ Start Game",again:"▶ Play Again",score:"Score",win:"🏆 You saved the tooth!",over:"Game Over!"},
+ kn:{sub:"ಕ್ರಿಮಿಗಳನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ, ಹಲ್ಲು ಉಳಿಸಿ!",ov:"👾 ಕ್ರಿಮಿಗಳು ಹಲ್ಲಿನ ಕಡೆ ಬರುತ್ತಿವೆ!<br>ಟ್ಯಾಪ್ ಮಾಡಿ ಹೊಡೆಯಿರಿ. 60 ಸೆಕೆಂಡ್!",start:"▶ ಆಟ ಶುರು ಮಾಡಿ",again:"▶ ಮತ್ತೆ ಆಡಿ",score:"Score",win:"🏆 ಹಲ್ಲು ಉಳಿಯಿತು!",over:"ಆಟ ಮುಗಿಯಿತು!"},
+ te:{sub:"క్రిములను ట్యాప్ చేసి, పన్ను కాపాడండి!",ov:"👾 క్రిములు పన్ను వైపు వస్తున్నాయి!<br>ట్యాప్ చేసి కొట్టండి. 60 సెకన్లు!",start:"▶ ఆట మొదలుపెట్టండి",again:"▶ మళ్లీ ఆడండి",score:"Score",win:"🏆 పన్ను బతికింది!",over:"ఆట ముగిసింది!"}
+};
+var lang="hi";
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+var overlay=document.getElementById("overlay"),ovText=document.getElementById("ovText"),startBtn=document.getElementById("startBtn");
+function fitDPR(){
+ var dpr=Math.min(window.devicePixelRatio||1,2);
+ cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+ draw();
+}
+var germs=[],pops=[],score=0,health=100,timeLeft=60,playing=false,over=false;
+var lastTs=0,spawnAcc=0,secAcc=0,shake=0,rafId=0;
+var COLORS=["#7CFC00","#ff5555","#aa55ff","#ffaa00","#33ccff"];
+function setLang(l){
+ lang=l;
+ document.getElementById("sub").textContent=T[l].sub;
+ ["hi","en","kn","te"].forEach(function(k){document.getElementById("b-"+k).className=(k===l?"on":"");});
+ if(!playing){ovText.innerHTML=over?ovText.innerHTML:T[l].ov;startBtn.textContent=over?T[l].again:T[l].start;}
+ draw();
+}
+["hi","en","kn","te"].forEach(function(k){
+ document.getElementById("b-"+k).addEventListener("click",function(){setLang(k);});
+});
+function reset(){
+ germs=[];pops=[];score=0;health=100;timeLeft=60;over=false;spawnAcc=0;secAcc=0;shake=0;
+}
+function start(){
+ reset();playing=true;overlay.style.display="none";lastTs=0;
+ cancelAnimationFrame(rafId);rafId=requestAnimationFrame(loop);
+}
+startBtn.addEventListener("click",start);
+function spawn(){
+ germs.push({x:36+Math.random()*(W-72),y:-34,r:27,
+  vy:95+Math.random()*75+(60-timeLeft)*2.2,
+  vx:(Math.random()-0.5)*36,
+  c:COLORS[Math.floor(Math.random()*COLORS.length)],
+  wob:Math.random()*6.28});
+}
+function endGame(win){
+ playing=false;over=true;cancelAnimationFrame(rafId);draw();
+ ovText.innerHTML=(win?T[lang].win:T[lang].over)+"<br>"+T[lang].score+": <b>"+score+"</b>";
+ startBtn.textContent=T[lang].again;
+ overlay.style.display="flex";
+}
+function loop(ts){
+ if(!playing)return;
+ if(!lastTs)lastTs=ts;
+ var dt=Math.min((ts-lastTs)/1000,0.05);lastTs=ts;
+ spawnAcc+=dt;secAcc+=dt;
+ var interval=Math.max(0.38,0.82-(60-timeLeft)*0.007);
+ if(spawnAcc>=interval){spawnAcc=0;spawn();}
+ if(secAcc>=1){secAcc-=1;timeLeft--;if(timeLeft<=0){timeLeft=0;draw();endGame(health>0);return;}}
+ for(var i=germs.length-1;i>=0;i--){
+  var g=germs[i];g.y+=g.vy*dt;g.x+=g.vx*dt+Math.sin(ts/300+g.wob)*0.6;
+  if(g.x<g.r)g.x=g.r;if(g.x>W-g.r)g.x=W-g.r;
+  if(g.y+g.r>=TOOTH_Y){
+   germs.splice(i,1);health-=10;shake=8;
+   pops.push({x:g.x,y:TOOTH_Y-14,txt:"💥 -10",a:1,c:"#ff6666"});
+   if(health<=0){health=0;draw();endGame(false);return;}
+  }
  }
- refreshText(){
-  const t=T[LANG];
-  this.scoreTxt.setText(t.score+': '+this.score);
-  this.timeTxt.setText('⏱ '+this.timeLeft);
-  this.healthTxt.setText(t.health+': '+'❤'.repeat(Math.max(0,Math.ceil(this.health/20))));
+ for(var j=pops.length-1;j>=0;j--){pops[j].y-=46*dt;pops[j].a-=dt*1.8;if(pops[j].a<=0)pops.splice(j,1);}
+ draw();
+ rafId=requestAnimationFrame(loop);
+}
+function draw(){
+ ctx.save();
+ ctx.fillStyle="#141414";ctx.fillRect(0,0,W,H);
+ if(shake>0){ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);shake*=0.82;if(shake<0.4)shake=0;}
+ // sparkles
+ ctx.fillStyle="rgba(212,175,55,0.25)";
+ for(var s=0;s<14;s++){ctx.beginPath();ctx.arc((s*97)%W,(s*61)%380+50,2,0,6.29);ctx.fill();}
+ drawTooth();
+ germs.forEach(drawGerm);
+ pops.forEach(function(p){
+  ctx.globalAlpha=Math.max(p.a,0);ctx.fillStyle=p.c;
+  ctx.font="bold 22px system-ui,sans-serif";ctx.textAlign="center";
+  ctx.fillText(p.txt,p.x,p.y);ctx.globalAlpha=1;
+ });
+ ctx.restore();
+ // HUD
+ ctx.textAlign="left";ctx.fillStyle="#d4af37";ctx.font="bold 22px system-ui,sans-serif";
+ ctx.fillText(T[lang].score+": "+score,14,30);
+ ctx.textAlign="right";ctx.fillStyle="#fff";
+ ctx.fillText("⏱ "+timeLeft,W-14,30);
+ ctx.textAlign="left";ctx.font="18px system-ui,sans-serif";ctx.fillStyle="#7CFC00";
+ var hearts="";for(var h=0;h<Math.ceil(health/20);h++)hearts+="❤";
+ ctx.fillText(hearts||"💔",14,58);
+}
+function drawTooth(){
+ var cx=W/2,top=TOOTH_Y;
+ ctx.fillStyle="#ffffff";
+ roundRect(cx-62,top,124,78,34);ctx.fill();
+ ctx.fillStyle="#f5e6c8";
+ tri(cx-48,top+72,cx-14,top+72,cx-32,top+104);
+ tri(cx+14,top+72,cx+48,top+72,cx+32,top+104);
+ ctx.fillStyle="#222";
+ ctx.beginPath();ctx.arc(cx-22,top+34,7,0,6.29);ctx.fill();
+ ctx.beginPath();ctx.arc(cx+22,top+34,7,0,6.29);ctx.fill();
+ ctx.strokeStyle="#222";ctx.lineWidth=4;ctx.lineCap="round";
+ ctx.beginPath();ctx.arc(cx,top+42,22,0.25,Math.PI-0.25);ctx.stroke();
+ // blush
+ ctx.fillStyle="rgba(255,150,150,0.55)";
+ ctx.beginPath();ctx.arc(cx-42,top+50,8,0,6.29);ctx.fill();
+ ctx.beginPath();ctx.arc(cx+42,top+50,8,0,6.29);ctx.fill();
+}
+function roundRect(x,y,w,h,r){
+ ctx.beginPath();
+ ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+ ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
+function tri(x1,y1,x2,y2,x3,y3){
+ ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.lineTo(x3,y3);ctx.closePath();ctx.fill();
+}
+function drawGerm(g){
+ ctx.fillStyle=g.c;
+ // spikes
+ ctx.strokeStyle=g.c;ctx.lineWidth=5;ctx.lineCap="round";
+ for(var i=0;i<8;i++){
+  var a=i*Math.PI/4;
+  ctx.beginPath();
+  ctx.moveTo(g.x+Math.cos(a)*g.r*0.8,g.y+Math.sin(a)*g.r*0.8);
+  ctx.lineTo(g.x+Math.cos(a)*(g.r+10),g.y+Math.sin(a)*(g.r+10));
+  ctx.stroke();
+  ctx.beginPath();ctx.arc(g.x+Math.cos(a)*(g.r+12),g.y+Math.sin(a)*(g.r+12),4.5,0,6.29);ctx.fill();
  }
- spawn(){
-  if(this.over)return;
-  const x=Phaser.Math.Between(40,380);
-  const colors=[0x7CFC00,0xff5555,0xaa55ff,0xffaa00];
-  const c=Phaser.Utils.Array.GetRandom(colors);
-  const germ=this.add.circle(x,-30,26,c).setInteractive({useHandCursor:true});
-  const eye1=this.add.circle(x-9,-36,5,0x000000), eye2=this.add.circle(x+9,-36,5,0x000000);
-  germ.eyes=[eye1,eye2];
-  this.physics.add.existing(germ);
-  germ.body.setVelocityY(Phaser.Math.Between(90,170)+ (60-this.timeLeft)*2);
-  germ.on('pointerdown',()=>{
-    if(this.over)return;
-    this.score+=10;
-    const pop=this.add.text(germ.x,germ.y-30,'+10 💥',{fontSize:'22px',color:'#d4af37',fontStyle:'bold'}).setOrigin(.5);
-    this.tweens.add({targets:pop,y:pop.y-40,alpha:0,duration:500,onComplete:()=>pop.destroy()});
-    germ.eyes.forEach(e=>e.destroy()); germ.destroy(); this.refreshText();
-  });
-  this.germs.add(germ);
- }
- update(){
-  this.germs.getChildren().slice().forEach(germ=>{
-    if(germ.eyes) germ.eyes.forEach((e,i)=>{e.x=germ.x+(i?-9:9); e.y=germ.y-6;});
-    if(germ.y>430){
-      this.health-=10; germ.eyes.forEach(e=>e.destroy()); germ.destroy();
-      this.cameras.main.shake(120,0.01); this.refreshText();
-      if(this.health<=0) this.endGame(false);
-    }
-  });
- }
- endGame(win){
-  this.over=true; this.spawnEvent.remove(); this.timer.remove();
-  const t=T[LANG];
-  this.msg.setText((win?t.win:t.over)+'\n'+t.score+': '+this.score+'\n'+t.again);
+ ctx.beginPath();ctx.arc(g.x,g.y,g.r,0,6.29);ctx.fill();
+ // eyes (angry)
+ ctx.fillStyle="#fff";
+ ctx.beginPath();ctx.arc(g.x-10,g.y-5,8,0,6.29);ctx.fill();
+ ctx.beginPath();ctx.arc(g.x+10,g.y-5,8,0,6.29);ctx.fill();
+ ctx.fillStyle="#000";
+ ctx.beginPath();ctx.arc(g.x-10,g.y-3,4,0,6.29);ctx.fill();
+ ctx.beginPath();ctx.arc(g.x+10,g.y-3,4,0,6.29);ctx.fill();
+ ctx.strokeStyle="#000";ctx.lineWidth=3;
+ ctx.beginPath();ctx.moveTo(g.x-18,g.y-16);ctx.lineTo(g.x-3,g.y-10);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(g.x+18,g.y-16);ctx.lineTo(g.x+3,g.y-10);ctx.stroke();
+ // mouth
+ ctx.beginPath();ctx.arc(g.x,g.y+16,9,Math.PI+0.3,-0.3);ctx.stroke();
+}
+function tap(e){
+ if(!playing)return;
+ e.preventDefault();
+ var rect=cv.getBoundingClientRect();
+ var px=(e.clientX-rect.left)*(W/rect.width);
+ var py=(e.clientY-rect.top)*(H/rect.height);
+ for(var i=germs.length-1;i>=0;i--){
+  var g=germs[i],dx=px-g.x,dy=py-g.y;
+  if(dx*dx+dy*dy<=(g.r+16)*(g.r+16)){
+   germs.splice(i,1);score+=10;
+   pops.push({x:g.x,y:g.y-26,txt:"+10 💥",a:1,c:"#d4af37"});
+   if(navigator.vibrate)navigator.vibrate(15);
+   draw();return;
+  }
  }
 }
-new Phaser.Game({type:Phaser.AUTO,width:420,height:620,parent:'game',physics:{default:'arcade'},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:Game});
-</script></body></html>
+cv.addEventListener("pointerdown",tap,{passive:false});
+cv.addEventListener("touchstart",function(e){e.preventDefault();},{passive:false});
+window.addEventListener("resize",fitDPR);
+window.addEventListener("orientationchange",function(){setTimeout(fitDPR,200);});
+setLang("hi");
+fitDPR();
+})();
+</script>
+</body>
+</html>
