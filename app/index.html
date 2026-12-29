@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Royal Dental Care App | Raichur</title><meta name="theme-color" content="#0a0a0c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Royal Dental">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0a0a0c;color:#f5efe0;padding-bottom:86px}
+header{position:sticky;top:0;background:rgba(10,10,12,.9);backdrop-filter:blur(12px);padding:14px 18px;display:flex;gap:12px;align-items:center;border-bottom:1px solid #d4af3740;z-index:5}
+.logo{width:44px;height:44px;border:2px solid #d4af37;border-radius:12px;display:grid;place-items:center;font-family:Georgia,serif;font-size:26px;color:#d4af37}
+h1{font-size:17px;margin:0}small{color:#cbbd8f}.hero{padding:26px 18px;background:radial-gradient(600px 300px at 80% 0,#d4af3733,transparent)}
+.hero h2{font-family:Georgia,serif;font-size:34px;line-height:1.1;margin:8px 0}.gold{color:#d4af37}
+.card{background:#15151a;border:1px solid #ffffff14;border-radius:18px;padding:16px;margin:12px 18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 18px}.tile{background:#15151a;border:1px solid #d4af3733;border-radius:16px;padding:16px;color:#f5efe0;text-decoration:none}
+.btn{display:block;text-align:center;background:linear-gradient(135deg,#f1d27a,#b8912f);color:#111;font-weight:800;padding:15px;border-radius:14px;text-decoration:none;margin:12px 18px;border:0;width:calc(100% - 36px);font-size:16px}
+.btn2{background:#1d1d24;color:#f5efe0;border:1px solid #d4af3755}
+input,select{width:100%;padding:13px;border-radius:12px;border:1px solid #ffffff22;background:#0f0f13;color:#fff;margin:6px 0 12px;font-size:16px}
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(12,12,15,.96);display:flex;justify-content:space-around;padding:10px 4px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #d4af3740;z-index:5}
+nav a{color:#cbbd8f;text-decoration:none;font-size:12px;text-align:center}
+#chatlog{max-height:260px;overflow:auto}.msg{padding:10px 12px;border-radius:14px;margin:8px 0;background:#1d1d24}.me{background:#3a2f10;text-align:right}
+.stars{color:#f1d27a;letter-spacing:2px}
+</style></head><body>
+<header><div class="logo">R</div><div><h1>Royal Dental Care</h1><small>Petla Burz, Raichur · Since 2018</small></div></header>
+<section class="hero"><div class="stars">★★★★★ 5.0 · 734 Google reviews</div><h2>A royal smile,<br><span class="gold">treated with care.</span></h2><p id="status">Mon–Sat 10am–2pm · 4–6pm</p>
+<button class="btn" id="install" hidden>📲 Install App</button><p id="installhint" style="color:#cbbd8f"></p></section>
+
+<div class="grid">
+<a class="tile" href="#book">📅<br><b>Appointment</b></a><a class="tile" href="#chat">🤖<br><b>Ask Assistant</b></a>
+<a class="tile" href="../game3d/">🦷<br><b>3D Game</b></a><a class="tile" href="../cricket/">🏏<br><b>Cricket</b></a>
+<a class="tile" href="../game-brush/">🪥<br><b>Brush Rush</b></a><a class="tile" href="https://www.google.com/maps/search/Royal+Dental+Care+Petla+Burz+Raichur">📍<br><b>Directions</b></a>
+</div>
+
+<section class="card" id="treatments"><h3>Treatments</h3><p>🦷 Dental Implants<br>👑 Zirconia Crowns & Bridges<br>⚡ Specialist Root Canal (MDS Endodontics)<br>✨ Cleaning & Whitening<br>😁 Aligners & Braces<br>👴 Dentures</p>
+<p><b>Dr Karthika</b> MDS Endodontics · <b>Dr Wasim Ali</b> BDS</p></section>
+
+<section class="card" id="book"><h3>Book Appointment</h3>
+<label>Name<input id="n" placeholder="Your name"></label>
+<label>Treatment<select id="t"><option>Check-up</option><option>Implant</option><option>Root Canal</option><option>Crown</option><option>Cleaning</option><option>Tooth Pain</option><option>Other</option></select></label>
+<label>Date<input id="d" type="date"></label>
+<label>Time<select id="tm"><option>10:00 AM</option><option>11:00 AM</option><option>12:00 PM</option><option>1:00 PM</option><option>4:00 PM</option><option>5:00 PM</option></select></label>
+<button class="btn" style="margin:0;width:100%" onclick="book()">Book on WhatsApp</button></section>
+
+<section class="card" id="chat"><h3>Royal Assistant 🤖</h3><div id="chatlog"><div class="msg">Namaste! Appointment, timing, implant, dard — kuch bhi pucho. English / Hindi / Kannada / Telugu.</div></div>
+<input id="q" placeholder="Type your question…" onkeydown="if(event.key==='Enter')ask()"><button class="btn btn2" style="margin:0;width:100%" onclick="ask()">Send</button></section>
+
+<section class="card"><h3>Patient Reviews</h3><p class="stars">★★★★★</p><p>“The doctor is very friendly and experienced” — Nandhupriya N</p><p>“Super treatment. Painless and very nicely done” — Shivukumar Ajinkya</p></section>
+
+<a class="btn" href="tel:+919980686188">📞 Call 9980686188</a>
+<nav><a href="#">🏠<br>Home</a><a href="#book">📅<br>Book</a><a href="#chat">🤖<br>Chat</a><a href="../game3d/">🎮<br>Games</a><a href="https://wa.me/919980686188">💬<br>WhatsApp</a></nav>
+<script>
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;install.hidden=false});
+install.onclick=async()=>{if(dp){dp.prompt();await dp.userChoice;install.hidden=true}};
+const ios=/iphone|ipad/i.test(navigator.userAgent);
+if(ios&&!navigator.standalone)installhint.textContent='iPhone: Safari Share button ⬆️ → Add to Home Screen dabao, app install ho jayega.';
+else if(!dp)setTimeout(()=>{if(install.hidden)installhint.textContent='Android: Chrome menu ⋮ → Install app / Add to Home screen.'},1500);
+function ist(){const n=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));const h=n.getHours()+n.getMinutes()/60;const open=n.getDay()!==0&&((h>=10&&h<14)||(h>=16&&h<18));status.textContent=(open?'🟢 Open Now · ':'🔴 Closed · ')+'Mon–Sat 10am–2pm · 4–6pm'}ist();
+d.min=new Date().toISOString().slice(0,10);
+function book(){const m=`Hello Royal Dental Care, I want an appointment.%0AName: ${encodeURIComponent(n.value||'-')}%0ATreatment: ${t.value}%0ADate: ${d.value||'-'} ${tm.value}`;location.href='https://wa.me/919980686188?text='+m}
+function ask(){const v=q.value.trim();if(!v)return;chatlog.innerHTML+=`<div class="msg me">${v.replace(/</g,'')}</div>`;q.value='';
+const s=v.toLowerCase();let a='Samajh gaya. Details ke liye WhatsApp karo 9980686188, hum guide karenge.';
+if(/time|timing|open|kab|samay/.test(s))a='Clinic Mon–Sat 10am–2pm aur 4–6pm khula hai. Sunday band.';
+else if(/implant/.test(s))a='Implant missing daant ki permanent jad jaisa hai. Case dekh ke plan banta hai — appointment lo, X-ray ke baad sab clear hoga.';
+else if(/dard|pain|root/.test(s))a='Dard hai to der mat karo. Sujan/bukhar ho to turant call karo 9980686188. Root canal specialist Dr Karthika (MDS) karti hain.';
+else if(/price|cost|kitna|rate/.test(s))a='Price case par depend karta hai, check-up ke baad exact batayenge. WhatsApp 9980686188.';
+else if(/where|location|address|kahan/.test(s))a='Shop 4-2-1/1, Petla Burz, Doctors Lane, Raichur 584101.';
+else if(/appointment|book/.test(s))a='Neeche Book form bharo ya WhatsApp 9980686188 par message karo.';
+chatlog.innerHTML+=`<div class="msg">${a}<br><a style="color:#f1d27a" href="https://wa.me/919980686188">WhatsApp →</a></div>`;chatlog.scrollTop=9999}
+</script></body></html>
