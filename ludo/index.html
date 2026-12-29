@@ -1,20 +1,169 @@
-<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Ludo | Royal Dental Care</title><style>body{margin:0;font-family:system-ui;background:#111;color:#fff;text-align:center}h1{color:#f5d67b}.board{width:min(94vw,520px);aspect-ratio:1;margin:auto;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);background:#fff;border:4px solid #d4af37}.c{border:1px solid #ccc;position:relative}.red{background:#e33}.green{background:#2a2}.yellow{background:#ec0}.blue{background:#36c}.home{background:#111}.tok{position:absolute;inset:15%;border-radius:50%;border:2px solid #111;cursor:pointer;z-index:2}button{background:#d4af37;border:0;padding:14px 24px;border-radius:30px;font-weight:800;font-size:18px;margin:10px}</style></head><body><h1>🎲 Ludo</h1><p id=msg>Red turn — roll 6 to come out. Tap token to move.</p><div class=board id=b></div><div style=font-size:42px id=dice>🎲</div><button onclick=roll()>Roll Dice</button><button onclick=start()>Restart</button><p>2-4 players pass & play on same phone</p><p><a style=color:#f5d67b href="https://wa.me/919980686188">WhatsApp Appointment</a></p><script>
-// Simplified Ludo: each player 4 tokens, track length 52, home stretch to 57 finish. Board visual 15x15 path.
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ludo 3D | Royal Dental Care Raichur</title>
+<meta name="description" content="Play Ludo 3D — 4 players pass & play. Royal Dental Care, Raichur.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(circle at 50% 0%,#2b2413,#070707 65%);color:#fff;text-align:center;min-height:100vh}
+h1{margin:14px 0 2px;font-size:34px;background:linear-gradient(180deg,#fff3c4,#d4af37);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:#f5d67b;font-size:13px;letter-spacing:1px}
+#msg{min-height:24px;font-weight:800;font-size:17px;margin:10px 8px 2px}
+canvas{width:min(97vw,620px);height:auto;display:block;margin:0 auto;touch-action:manipulation}
+.controls{display:flex;align-items:center;justify-content:center;gap:16px;margin:4px 0 8px}
+button{background:linear-gradient(180deg,#f5d67b,#d4af37);color:#111;border:0;padding:14px 26px;border-radius:999px;font-weight:900;font-size:18px;box-shadow:0 8px 24px rgba(212,175,55,.4);cursor:pointer}
+button:active{transform:scale(.96)}
+button.ghost{background:#1c1c1c;color:#f5d67b;border:2px solid #d4af37;box-shadow:none;font-size:15px;padding:12px 20px}
+.dicewrap{perspective:400px;width:58px;height:58px}
+#dice{width:58px;height:58px;background:linear-gradient(145deg,#fff,#d9d9d9);border-radius:12px;box-shadow:0 10px 20px rgba(0,0,0,.6),inset 0 -6px 10px rgba(0,0,0,.18);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:8px;transform:rotateX(18deg) rotateY(-18deg)}
+#dice.rolling{animation:roll .55s ease}
+@keyframes roll{0%{transform:rotateX(0) rotateY(0) translateY(0)}40%{transform:rotateX(320deg) rotateY(260deg) translateY(-26px)}100%{transform:rotateX(378deg) rotateY(342deg) translateY(0)}}
+.pip{width:11px;height:11px;border-radius:50%;background:#111;place-self:center;box-shadow:inset 0 2px 3px rgba(255,255,255,.5)}
+.pip.off{background:transparent;box-shadow:none}
+a.wa{color:#25d366;font-weight:800;text-decoration:none}
+.note{color:#bbb;font-size:13px;margin:4px}
+</style></head><body>
+<h1>🎲 Ludo 3D</h1><div class="sub">ROYAL DENTAL CARE • RAICHUR</div>
+<p id="msg">Red turn — roll 6 to come out. Tap your token to move.</p>
+<canvas id="cv" width="960" height="545"></canvas>
+<div class="controls"><div class="dicewrap"><div id="dice"></div></div>
+<button id="rollBtn" onclick="roll()">Roll Dice</button>
+<button class="ghost" onclick="start()">Restart</button></div>
+<p class="note">4 players pass &amp; play on same phone • Capture opponent to send them home</p>
+<p><a class="wa" href="https://wa.me/919980686188">💬 WhatsApp Appointment</a></p>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const path=[[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]];
-const starts=[0,13,26,39],cols=['red','green','yellow','blue'],colCss=['#e33','#2a2','#ec0','#36c'];
-let tokens,turn,diceVal,canMove;
-function start(){tokens=[[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]];turn=0;diceVal=0;canMove=false;draw();msg()}
-function msg(t){document.getElementById('msg').textContent=t||(cols[turn]+' turn')}
-function cellClass(r,c){if(r<6&&c<6)return'red';if(r<6&&c>8)return'green';if(r>8&&c>8)return'yellow';if(r>8&&c<6)return'blue';if(r>=6&&r<=8&&c>=6&&c<=8)return'home';return''}
-function draw(){let b=document.getElementById('b');b.innerHTML='';let cells={};for(let r=0;r<15;r++)for(let c=0;c<15;c++){let d=document.createElement('div');d.className='c '+cellClass(r,c);b.appendChild(d);cells[r+','+c]=d}
-tokens.forEach((pl,pi)=>pl.forEach((p,ti)=>{let r,c;if(p==-1){let bases=[[2,2],[2,11],[11,11],[11,2]];r=bases[pi][0]+(ti>1?2:0);c=bases[pi][1]+(ti%2?2:0)}else if(p>=57){r=7;c=7}else if(p>=52){ // home stretch approx
-let hs=[[[7,1],[7,2],[7,3],[7,4],[7,5]],[[1,7],[2,7],[3,7],[4,7],[5,7]],[[7,13],[7,12],[7,11],[7,10],[7,9]],[[13,7],[12,7],[11,7],[10,7],[9,7]]][pi];[r,c]=hs[Math.min(p-52,4)]}else{[r,c]=path[(starts[pi]+p)%52]}
-let t=document.createElement('div');t.className='tok';t.style.background=colCss[pi];t.onclick=()=>move(pi,ti);cells[r+','+c].appendChild(t)}))}
-function roll(){if(canMove)return;diceVal=1+Math.floor(Math.random()*6);document.getElementById('dice').textContent=['⚀','⚁','⚂','⚃','⚄','⚅'][diceVal-1];let movable=tokens[turn].some(p=>(p==-1&&diceVal==6)||(p>=0&&p+diceVal<=57));if(!movable){msg(cols[turn]+' no move');setTimeout(next,800)}else{canMove=true;msg(cols[turn]+' tap token to move '+diceVal)}}
-function move(pi,ti){if(!canMove||pi!=turn)return;let p=tokens[pi][ti];if(p==-1){if(diceVal!=6)return;tokens[pi][ti]=0}else{if(p+diceVal>57)return;tokens[pi][ti]+=diceVal}
-// capture
-let np=tokens[pi][ti];if(np>=0&&np<52){let abs=(starts[pi]+np)%52;tokens.forEach((pl,qi)=>{if(qi!=pi)pl.forEach((q,qt)=>{if(q>=0&&q<52&&(starts[qi]+q)%52==abs)tokens[qi][qt]=-1})})}
-canMove=false;draw();if(tokens[pi].every(x=>x>=57)){msg('🏆 '+cols[pi]+' wins!');return}if(diceVal==6)msg(cols[turn]+' roll again');else next()}
-function next(){turn=(turn+1)%4;msg()}
+const starts=[0,13,26,39],names=['Red','Green','Yellow','Blue'];
+const cols=['#e53935','#43a047','#fdd835','#1e88e5'],dark=['#8e1414','#1b5e20','#c49000','#0d47a1'],light=['#ff8a80','#a5d6a7','#fff59d','#90caf9'];
+const homeCols=[[[7,1],[7,2],[7,3],[7,4],[7,5]],[[1,7],[2,7],[3,7],[4,7],[5,7]],[[7,13],[7,12],[7,11],[7,10],[7,9]],[[13,7],[12,7],[11,7],[10,7],[9,7]]];
+const bases=[[[1.6,1.6],[1.6,3.4],[3.4,1.6],[3.4,3.4]],[[1.6,10.6],[1.6,12.4],[3.4,10.6],[3.4,12.4]],[[10.6,10.6],[10.6,12.4],[12.4,10.6],[12.4,12.4]],[[10.6,1.6],[10.6,3.4],[12.4,1.6],[12.4,3.4]]];
+let tokens,turn,diceVal,canMove,anim=null,hit=[];
+const TW=60,TH=30,DEP=16,OX=480,OY=26;
+function iso(r,c){return [OX+(c-r)*TW/2, OY+(c+r)*TH/2]}
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;r=Math.min(255,Math.round(r*f));g=Math.min(255,Math.round(g*f));b=Math.min(255,Math.round(b*f));return `rgb(${r},${g},${b})`}
+function tile(r,c,color,dep){
+  const [x,y]=iso(r,c);dep=dep==null?DEP:dep;
+  const top=[[x,y],[x+TW/2,y+TH/2],[x,y+TH],[x-TW/2,y+TH/2]];
+  ctx.beginPath();ctx.moveTo(top[3][0],top[3][1]);ctx.lineTo(top[2][0],top[2][1]);ctx.lineTo(top[2][0],top[2][1]+dep);ctx.lineTo(top[3][0],top[3][1]+dep);ctx.closePath();ctx.fillStyle=shade(color,.55);ctx.fill();
+  ctx.beginPath();ctx.moveTo(top[1][0],top[1][1]);ctx.lineTo(top[2][0],top[2][1]);ctx.lineTo(top[2][0],top[2][1]+dep);ctx.lineTo(top[1][0],top[1][1]+dep);ctx.closePath();ctx.fillStyle=shade(color,.75);ctx.fill();
+  ctx.beginPath();top.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
+  const g=ctx.createLinearGradient(x,y,x,y+TH);g.addColorStop(0,shade(color,1.18));g.addColorStop(1,shade(color,.92));
+  ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.stroke();
+  return [x,y+TH/2];
+}
+function cellColor(r,c){
+  if(r<6&&c<6)return cols[0]; if(r<6&&c>8)return cols[1];
+  if(r>8&&c>8)return cols[2]; if(r>8&&c<6)return cols[3];
+  if(r>=6&&r<=8&&c>=6&&c<=8)return '#d4af37';
+  for(let p=0;p<4;p++){ if(homeCols[p].some(h=>h[0]==r&&h[1]==c))return light[p];
+    const s=path[starts[p]]; if(s[0]==r&&s[1]==c)return cols[p]; }
+  return (r+c)%2?'#f7f2e2':'#ffffff';
+}
+function tokenRC(pi,ti){
+  const p=tokens[pi][ti];
+  if(p==-1)return bases[pi][ti];
+  if(p>=57)return [7+(pi%2?.35:-.35),7+(pi<2?-.35:.35)];
+  if(p>=52)return homeCols[pi][Math.min(p-52,4)];
+  return path[(starts[pi]+p)%52];
+}
+function pawn(x,y,pi,scale,glow){
+  const s=scale||1;
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  ctx.beginPath();ctx.ellipse(0,2,15,6,0,0,7);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fill();
+  if(glow){ctx.beginPath();ctx.ellipse(0,0,22,9,0,0,7);ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke()}
+  const g=ctx.createLinearGradient(-12,-34,12,0);g.addColorStop(0,light[pi]);g.addColorStop(.5,cols[pi]);g.addColorStop(1,dark[pi]);
+  ctx.beginPath();ctx.moveTo(-13,0);ctx.quadraticCurveTo(-11,-16,-6,-20);ctx.lineTo(6,-20);ctx.quadraticCurveTo(11,-16,13,0);ctx.closePath();ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='rgba(0,0,0,.5)';ctx.stroke();
+  ctx.beginPath();ctx.ellipse(0,0,13,5,0,0,7);ctx.fillStyle=dark[pi];ctx.fill();
+  const hg=ctx.createRadialGradient(-4,-36,2,0,-30,13);hg.addColorStop(0,'#ffffff');hg.addColorStop(.35,light[pi]);hg.addColorStop(1,cols[pi]);
+  ctx.beginPath();ctx.arc(0,-29,11,0,7);ctx.fillStyle=hg;ctx.fill();ctx.strokeStyle='rgba(0,0,0,.5)';ctx.stroke();
+  ctx.restore();
+}
+function draw(now){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  // board slab shadow
+  ctx.save();ctx.translate(0,26);ctx.globalAlpha=.45;
+  const corners=[iso(0,0),iso(0,14),iso(14,14),iso(14,0)];
+  ctx.beginPath();corners.forEach((p,i)=>{const q=[p[0]+(i==1||i==2?TW/2:-TW/2),p[1]+TH/2];i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.closePath();ctx.fillStyle='#000';ctx.fill();ctx.restore();
+  for(let r=0;r<15;r++)for(let c=0;c<15;c++)tile(r,c,cellColor(r,c));
+  // white base pads
+  for(let p=0;p<4;p++)for(let t=0;t<4;t++){const [r,c]=bases[p][t];const [x,y]=iso(r,c);ctx.beginPath();ctx.ellipse(x,y+TH/2,17,8,0,0,7);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fill();ctx.strokeStyle=dark[p];ctx.stroke()}
+  // collect tokens sorted by depth
+  const list=[];
+  tokens.forEach((pl,pi)=>pl.forEach((p,ti)=>{
+    let [r,c]=tokenRC(pi,ti),lift=0;
+    if(anim&&anim.pi==pi&&anim.ti==ti){
+      const k=Math.min(1,(now-anim.t0)/anim.dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+      r=anim.fr+(anim.tr-anim.fr)*e;c=anim.fc+(anim.tc-anim.fc)*e;lift=Math.sin(k*Math.PI)*34;
+    }
+    list.push({pi,ti,r,c,lift});
+  }));
+  // spread duplicates
+  const seen={};
+  list.forEach(o=>{const key=o.r+','+o.c;seen[key]=(seen[key]||0)+1;o.dup=seen[key]});
+  const totals={};list.forEach(o=>{const key=o.r+','+o.c;totals[key]=(totals[key]||0)+1});
+  list.sort((a,b)=>(a.r+a.c)-(b.r+b.c));
+  hit=[];
+  list.forEach(o=>{
+    let [x,y]=iso(o.r,o.c);y+=TH/2;
+    const tot=totals[o.r+','+o.c];
+    if(tot>1){const a=(o.dup-1)/tot*Math.PI*2;x+=Math.cos(a)*13;y+=Math.sin(a)*6}
+    const movable=canMove&&o.pi==turn&&movableToken(o.pi,o.ti);
+    const bounce=movable?Math.abs(Math.sin(now/220))*7:0;
+    pawn(x,y-o.lift-bounce,o.pi,tot>2?.78:1,movable);
+    hit.push({pi:o.pi,ti:o.ti,x,y:y-18,r:30});
+  });
+  if(anim||canMove)requestAnimationFrame(draw);
+}
+function movableToken(pi,ti){const p=tokens[pi][ti];return (p==-1&&diceVal==6)||(p>=0&&p+diceVal<=57)}
+function msg(t){document.getElementById('msg').textContent=t}
+function showDice(v){
+  const pips={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[v];
+  document.getElementById('dice').innerHTML=Array.from({length:9},(_,i)=>`<span class="pip${pips.includes(i)?'':' off'}"></span>`).join('');
+}
+function start(){tokens=[[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1],[-1,-1,-1,-1]];turn=0;diceVal=0;canMove=false;anim=null;showDice(6);msg('Red turn — roll 6 to come out. Tap your token to move.');draw(performance.now())}
+function roll(){
+  if(canMove||anim)return;
+  diceVal=1+Math.floor(Math.random()*6);
+  const d=document.getElementById('dice');d.classList.remove('rolling');void d.offsetWidth;d.classList.add('rolling');
+  let flips=0;const iv=setInterval(()=>{showDice(1+Math.floor(Math.random()*6));if(++flips>7){clearInterval(iv);showDice(diceVal);afterRoll()}},65);
+  if(navigator.vibrate)navigator.vibrate(30);
+}
+function afterRoll(){
+  const movable=tokens[turn].some((_,ti)=>movableToken(turn,ti));
+  if(!movable){msg(names[turn]+' rolled '+diceVal+' — no move');setTimeout(next,900)}
+  else{canMove=true;msg(names[turn]+' rolled '+diceVal+' — tap glowing token');requestAnimationFrame(draw)}
+}
+function move(pi,ti){
+  if(!canMove||pi!=turn||anim||!movableToken(pi,ti))return;
+  canMove=false;
+  const [fr,fc]=tokenRC(pi,ti);
+  let p=tokens[pi][ti];
+  tokens[pi][ti]=(p==-1)?0:p+diceVal;
+  const [tr,tc]=tokenRC(pi,ti);
+  anim={pi,ti,fr,fc,tr,tc,t0:performance.now(),dur:520};
+  requestAnimationFrame(draw);
+  setTimeout(()=>{
+    anim=null;
+    // capture
+    let captured=false;const np=tokens[pi][ti];
+    if(np>=0&&np<52){const abs=(starts[pi]+np)%52;
+      tokens.forEach((pl,qi)=>{if(qi!=pi)pl.forEach((q,qt)=>{if(q>=0&&q<52&&(starts[qi]+q)%52==abs){tokens[qi][qt]=-1;captured=true}})});
+    }
+    draw(performance.now());
+    if(tokens[pi].every(x=>x>=57)){msg('🏆 '+names[pi]+' wins!');return}
+    if(captured)msg(names[pi]+' captured! Roll again');
+    else if(diceVal==6)msg(names[turn]+' rolled 6 — roll again');
+    else next();
+    if(captured||diceVal==6){/* same turn */}
+  },560);
+  if(navigator.vibrate)navigator.vibrate(20);
+}
+function next(){turn=(turn+1)%4;msg(names[turn]+' turn — roll dice')}
+cv.addEventListener('pointerdown',e=>{
+  const rect=cv.getBoundingClientRect();
+  const x=(e.clientX-rect.left)*cv.width/rect.width,y=(e.clientY-rect.top)*cv.height/rect.height;
+  let best=null,bd=1e9;
+  hit.forEach(h=>{const d=Math.hypot(h.x-x,h.y-y);if(d<h.r+14&&d<bd){bd=d;best=h}});
+  if(best)move(best.pi,best.ti);
+});
 start();
 </script></body></html>
